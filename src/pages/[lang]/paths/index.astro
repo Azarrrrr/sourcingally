@@ -18,8 +18,38 @@ const localizePathIndexValue = (value: unknown, dictionary?: Record<string, stri
 const u=lang==='fr' ? frUi : (pathUi[lang as keyof typeof pathUi] ?? localizePathIndexValue(pathUi.en, generatedPathIndex[lang]));
 const localizedPaths=lang==='en' ? buyerPaths : (buyerPathLocales[lang as keyof typeof buyerPathLocales]?.paths ?? []).map(localPath=>{const source=buyerPaths.find(item=>item.slug===localPath.slug)!; return {...source,...localPath,stages:source.stages.map((stage,index)=>({...stage,...localPath.stages[index]})),risks:source.risks.map((risk,index)=>({...risk,...localPath.risks[index]})),next:source.next.map((item,index)=>({...item,label:localPath.nextLabels[index]}))};});
 const visiblePaths=localizedPaths.length ? localizedPaths : buyerPaths;
+const pathsJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${u.title} | Sourcing Ally`,
+    description: u.description,
+    url: `https://sourcingally.com/${lang}/paths/`,
+    inLanguage: lang,
+    isPartOf: { '@id': 'https://sourcingally.com/#website' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: u.title,
+    itemListElement: visiblePaths.map((p, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: p.title,
+      url: `https://sourcingally.com/${lang}/paths/${p.slug}/`,
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` },
+      { '@type': 'ListItem', position: 2, name: u.title, item: `https://sourcingally.com/${lang}/paths/` },
+    ],
+  },
+];
 ---
-<Layout title={`${u.title} | Sourcing Ally`} description={u.description} lang={lang}>
+<Layout title={`${u.title} | Sourcing Ally`} description={u.description} lang={lang} jsonLd={pathsJsonLd}>
   <section class="paths-hero"><div class="container paths-hero-grid"><div><p class="eyebrow">{u.eyebrow}</p><h1>{u.heading}</h1><p>{u.intro}</p><a class="button" href="#paths">{u.find} ↓</a></div><div class="atlas-card"><div class="atlas-label"><span>{u.atlas}</span><b>{lang === 'ru' ? '06 МАРШРУТОВ' : lang === 'es' ? '06 RUTAS' : lang === 'pt' ? '06 ROTAS' : lang === 'tr' ? '06 ROTA' : lang === 'fr' ? '06 PARCOURS' : '06 ROUTES'}</b></div><div class="atlas-lines"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="atlas-dots"><b>01</b><b>02</b><b>03</b><b>04</b><b>05</b><b>06</b></div><small>{u.follow}</small></div></div></section>
   <section class="paths-intro section-pad"><div class="container intro-split"><div><p class="eyebrow">{u.better}</p><h2>{u.premium}</h2></div><p>{u.betterText}</p></div></section>
   <section id="paths" class="paths-list section-pad section-light"><div class="container">{visiblePaths.map((path,index)=><article class:list={['path-card', index % 2 === 1 && 'path-card-alt']}><div class="path-number">{path.number}</div><div class="path-copy"><p class="eyebrow">{path.label}</p><h2>{path.title}</h2><p>{path.description}</p><blockquote>{path.promise}</blockquote><a class="button" href={`/${lang}/paths/${path.slug}/`}>{u.explore} <span>↗</span></a></div><div class="path-stage-preview">{path.stages.map((stage,stageIndex)=><div class:list={['stage-mini', stageIndex === 0 && 'stage-active']}><span>{String(stageIndex+1).padStart(2,'0')}</span><b>{stage.title}</b><i>→</i></div>)}</div></article>)}</div></section>
