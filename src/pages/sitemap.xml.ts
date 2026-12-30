@@ -6,19 +6,24 @@ import { cities, guides, products, services } from '../data/site-data';
 const base = 'https://sourcingally.com';
 const languages = ['en', 'es', 'pt', 'ru', 'tr', 'fr', 'ja', 'de', 'ar', 'id', 'it'];
 
-// These pages contain fully localized core conversion or navigation content.
-// Interim source-language fallback pages are intentionally excluded until reviewed.
-const localizedIndexableLanguages = ['en', 'es', 'pt', 'ru', 'tr'];
-const localizedIndexableUrls = [
-  '/fr/',
-  ...localizedIndexableLanguages.flatMap((lang) => [
-    `/${lang}/`,
-    `/${lang}/paths/`,
-    `/${lang}/start-project/`,
-    `/${lang}/service-matcher/`,
-    `/${lang}/china-route/`,
-  ]),
-];
+const allLocaleRoutes = languages.flatMap((lang) => [
+  `/${lang}/`,
+  `/${lang}/paths/`,
+  `/${lang}/questions/`,
+  `/${lang}/china-route/`,
+  `/${lang}/supplier-verification/`,
+  `/${lang}/product-samples/`,
+  `/${lang}/factory-visits/`,
+  `/${lang}/quality-control-plan/`,
+  `/${lang}/shipping-readiness/`,
+  `/${lang}/china-business-travel/`,
+  `/${lang}/how-we-work/`,
+  `/${lang}/fees-and-scope/`,
+  `/${lang}/blog/`,
+  ...buyerPaths.map((item) => `/${lang}/paths/${item.slug}/`),
+  ...allQuestions.map((item) => `/${lang}/questions/${item.slug}/`),
+  ...(lang === 'fr' ? [] : [`/${lang}/start-project/`, `/${lang}/service-matcher/`]),
+]);
 
 const englishKnowledgeUrls = [
   '/en/privacy/',
@@ -29,17 +34,13 @@ const englishKnowledgeUrls = [
   '/en/products/',
   '/en/cities/',
   '/en/guides/',
-  '/en/blog/',
-  '/en/questions/',
-  ...buyerPaths.map((item) => `/en/paths/${item.slug}/`),
   ...services.map((item) => `/en/services/${item.slug}/`),
   ...products.map((item) => `/en/products/${item.slug}/`),
   ...cities.map((item) => `/en/cities/${item.slug}/`),
   ...guides.map((item) => `/en/guides/${item.slug}/`),
-  ...allQuestions.map((item) => `/en/questions/${item.slug}/`),
 ];
 
-const xmlEscape = (value: string) => value.replace(/[<>&'\"]/g, (character) => ({
+const xmlEscape = (value: string) => value.replace(/[<>&'"]/g, (character) => ({
   '<': '&lt;',
   '>': '&gt;',
   '&': '&amp;',
@@ -47,16 +48,45 @@ const xmlEscape = (value: string) => value.replace(/[<>&'\"]/g, (character) => (
   '"': '&quot;',
 }[character] ?? character));
 
+function toIsoDate(value?: string): string | undefined {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return parsed.toISOString().slice(0, 10);
+}
+
 export async function GET() {
-  const journalUrls = (await Promise.all(languages.map(async (lang) => {
+  const staticEntries = [...new Set([...allLocaleRoutes, ...englishKnowledgeUrls])].sort().map((url) => ({
+    loc: `${base}${url}`,
+    lastmod: undefined as string | undefined,
+  }));
+
+  const articleEntries = (await Promise.all(languages.map(async (lang) => {
     const articles = await listSanityArticles(lang);
     return articles
       .filter((article) => typeof article.slug === 'string' && article.slug.length > 0)
-      .map((article) => `/${lang}/blog/${article.slug}/`);
+      .map((article) => ({
+        loc: `${base}/${lang}/blog/${article.slug}/`,
+        lastmod: toIsoDate(article._updatedAt ?? article.publishedAt),
+      }));
   }))).flat();
-  const journalArchives = languages.map((lang) => `/${lang}/blog/`);
-  const urls = [...new Set([...localizedIndexableUrls, ...englishKnowledgeUrls, ...journalArchives, ...journalUrls])].sort();
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((url) => `<url><loc>${xmlEscape(`${base}${url}`)}</loc></url>`).join('')}</urlset>`;
+
+  const deduped = new Map<string, string | undefined>();
+  for (const entry of staticEntries) deduped.set(entry.loc, entry.lastmod);
+  for (const entry of articleEntries) {
+    if (!deduped.has(entry.loc)) deduped.set(entry.loc, entry.lastmod);
+  }
+
+  const urlsXml = [...deduped.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([loc, lastmod]) =>
+      lastmod
+        ? `<url><loc>${xmlEscape(loc)}</loc><lastmod>${xmlEscape(lastmod)}</lastmod></url>`
+        : `<url><loc>${xmlEscape(loc)}</loc></url>`,
+    )
+    .join('');
+
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urlsXml}</urlset>`;
 
   return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 }

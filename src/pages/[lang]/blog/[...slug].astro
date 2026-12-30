@@ -1,31 +1,556 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import InlineRuns from '../../../components/InlineRuns.astro';
+import { extractFaqs, parseMarkdownBlocks } from '../../../lib/markdownBlocks';
+import {
+  classifyJournalTopic,
+  getRecommendedResources,
+  JOURNAL_TOPIC_LABELS,
+} from '../../../lib/sanityPublic';
 
-const locales = ['en','es','pt','ru','tr','fr','ja','de','ar','id','it'] as const;
-type PublishedArticle = { title: string; slug: string; description: string; bodyMarkdown?: string; publishedAt: string; wordCount?: number; locale: string };
+type PublishedArticle = {
+  _updatedAt?: string;
+  title: string;
+  slug: string;
+  description: string;
+  bodyMarkdown?: string;
+  publishedAt: string;
+  wordCount?: number;
+  cluster?: string;
+  intent?: string;
+  primaryKeyword?: string;
+  author?: string;
+  locale: string;
+};
+
+type RelatedCard = {
+  title: string;
+  slug: string;
+  description: string;
+  publishedAt: string;
+  wordCount?: number;
+};
+
 export async function getStaticPaths() {
+  const stopWords = new Set([
+    'about', 'after', 'before', 'china', 'for', 'from', 'guide', 'how', 'into',
+    'more', 'sourcing', 'that', 'the', 'their', 'this', 'what', 'when', 'where',
+    'which', 'with', 'your', 'you', 'and', 'are', 'not',
+  ]);
+  const tokenizeTitle = (title: string): string[] => title
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00c0-\u024f\u0400-\u04ff]+/gi, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !stopWords.has(w));
   const endpoint = 'https://jbonouxr.api.sanity.io/v2025-02-19/data/query/production';
-  const query = '*[_type == "article" && siteKey == "sourcing-ally" && defined(locale) && defined(slug)]{title,slug,description,bodyMarkdown,publishedAt,wordCount,locale}';
+  const query = '*[_type == "article" && siteKey == "sourcing-ally" && defined(locale) && defined(slug)] | order(publishedAt desc){_updatedAt,title,slug,description,bodyMarkdown,publishedAt,wordCount,cluster,intent,primaryKeyword,author,locale}';
   const response = await fetch(`${endpoint}?query=${encodeURIComponent(query)}`);
   if (!response.ok) throw new Error(`Unable to load published SourcingAlly articles: ${response.status}`);
   const articles = ((await response.json()) as { result: PublishedArticle[] }).result;
-  const supportedLocales = ['en','es','pt','ru','tr','fr','ja','de','ar','id','it'];
-  return articles.filter((article) => supportedLocales.includes(article.locale)).map((article) => ({ params: { lang: article.locale, slug: article.slug }, props: { article } }));
+  const supportedLocales = ['en', 'es', 'pt', 'ru', 'tr', 'fr', 'ja', 'de', 'ar', 'id', 'it'];
+  const valid = articles.filter((article) => supportedLocales.includes(article.locale));
+
+  const byLocale = new Map<string, PublishedArticle[]>();
+  for (const article of valid) {
+    const bucket = byLocale.get(article.locale) ?? [];
+    bucket.push(article);
+    byLocale.set(article.locale, bucket);
+  }
+
+  return valid.map((article) => {
+    const pool = byLocale.get(article.locale) ?? [];
+    const tokens = new Set(tokenizeTitle(article.title));
+    const scored: { score: number; item: PublishedArticle }[] = [];
+    for (const candidate of pool) {
+      if (candidate.slug === article.slug) continue;
+      const candTokens = tokenizeTitle(candidate.title);
+      let score = article.cluster && candidate.cluster === article.cluster ? 3 : 0;
+      for (const tok of candTokens) {
+        if (tokens.has(tok)) score += 1;
+      }
+      if (score > 0) scored.push({ score, item: candidate });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const relatedPool = scored.slice(0, 3).map((s) => s.item);
+    if (relatedPool.length < 3) {
+      for (const candidate of pool) {
+        if (candidate.slug === article.slug) continue;
+        if (!relatedPool.some((r) => r.slug === candidate.slug)) relatedPool.push(candidate);
+        if (relatedPool.length >= 3) break;
+      }
+    }
+    const related: RelatedCard[] = relatedPool.map((item) => ({
+      title: item.title,
+      slug: item.slug,
+      description: item.description,
+      publishedAt: item.publishedAt,
+      wordCount: item.wordCount,
+    }));
+
+    return {
+      params: { lang: article.locale, slug: article.slug },
+      props: { article, related },
+    };
+  });
 }
-const { article } = Astro.props as { article: PublishedArticle };
+
+const { article, related } = Astro.props as { article: PublishedArticle; related: RelatedCard[] };
 const lang = article.locale;
-const blocks = (article.bodyMarkdown ?? '').split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
-const headings = blocks.filter((block) => block.startsWith('## ')).map((block) => block.slice(3));
-const date = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-BR' : lang, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(article.publishedAt));
-const minutes = Math.max(1, Math.ceil((Number(article.wordCount) || 220) / 220));
-const back = lang === 'es' ? 'Volver al diario' : lang === 'pt' ? 'Voltar ao diário' : lang === 'ru' ? 'Вернуться в журнал' : lang === 'tr' ? 'Günlüğe dön' : lang === 'fr' ? 'Retour au journal' : 'Back to journal';
+const { blocks, headings } = parseMarkdownBlocks(article.bodyMarkdown ?? '', lang, {
+  description: article.description,
+});
+const faqs = extractFaqs(blocks);
+const topicId = classifyJournalTopic(article);
+const topicLabels = JOURNAL_TOPIC_LABELS[lang] ?? JOURNAL_TOPIC_LABELS.en;
+const topicLabel = topicLabels[topicId];
+const recommendedResources = getRecommendedResources(article, lang);
+
+const formatDate = (iso: string) => new Intl.DateTimeFormat(lang === 'pt' ? 'pt-BR' : lang, {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+}).format(new Date(iso));
+
+const date = formatDate(article.publishedAt);
+const modifiedIso = article._updatedAt && new Date(article._updatedAt) > new Date(article.publishedAt)
+  ? article._updatedAt
+  : article.publishedAt;
+
+const minutes = (wc?: number) => Math.max(1, Math.ceil((Number(wc) || 220) / 220));
+const readMins = minutes(article.wordCount);
+
+const uiByLang: Record<string, {
+  back: string;
+  minRead: string;
+  inThisArticle: string;
+  keyTakeaway: string;
+  byline: string;
+  editorialLink: string;
+  actionHeading: string;
+  actionIntro: string;
+  relatedHeading: string;
+  readArticle: string;
+  authorNote: string;
+  nextStepEyebrow: string;
+  nextStepTitle: string;
+  nextStepBody: string;
+  briefCta: string;
+  servicesCta: string;
+}> = {
+  en: {
+    back: 'Back to journal',
+    minRead: 'min read',
+    inThisArticle: 'In this field guide',
+    keyTakeaway: 'Direct answer',
+    byline: 'Reviewed by Azar Pamir · Sourcing Ally, Shenzhen',
+    editorialLink: 'Editorial standards',
+    actionHeading: 'Recommended Sourcing Ally tools & guides for this topic',
+    actionIntro: 'Connect this guide to Sourcing Ally’s on-the-ground verification, inspection, and pricing workflows.',
+    relatedHeading: 'Related sourcing field notes',
+    readArticle: 'Read note',
+    authorNote: 'Published by Sourcing Ally · Based on the ground in Shenzhen, Guangdong, supporting supplier research, samples, factory visits ($150/day independent or from 5% managed order fee), and quality control across China.',
+    nextStepEyebrow: 'NEXT STEP FOR YOUR PROJECT',
+    nextStepTitle: 'Turn this research into a clear supplier brief.',
+    nextStepBody: 'Share your product, target quantity, destination market, and current question. Sourcing Ally supports managed orders (from 5% service fee) and independent factory checks ($150/day).',
+    briefCta: 'Build a project brief',
+    servicesCta: 'Explore sourcing services',
+  },
+  es: {
+    back: 'Volver al diario',
+    minRead: 'min de lectura',
+    inThisArticle: 'En esta guía',
+    keyTakeaway: 'Respuesta directa',
+    byline: 'Revisado por Azar Pamir · Sourcing Ally, Shenzhen',
+    editorialLink: 'Criterios editoriales',
+    actionHeading: 'Herramientas y guías recomendadas para este tema',
+    actionIntro: 'Conecte esta guía con nuestros flujos de verificación, inspección y tarifas en China.',
+    relatedHeading: 'Notas de campo relacionadas',
+    readArticle: 'Leer nota',
+    authorNote: 'Publicado por Sourcing Ally · Con base en Shenzhen, Guangdong, apoyando búsqueda de proveedores, muestras, visitas a fábricas y control de calidad en China.',
+    nextStepEyebrow: 'SIGUIENTE PASO',
+    nextStepTitle: 'Convierte esta guía en un brief claro para proveedores.',
+    nextStepBody: 'Comparte tu producto, cantidad estimada, mercado de destino y consulta actual.',
+    briefCta: 'Crear brief de proyecto',
+    servicesCta: 'Explorar rutas y precios',
+  },
+  pt: {
+    back: 'Voltar ao diário',
+    minRead: 'min de leitura',
+    inThisArticle: 'Neste guia',
+    keyTakeaway: 'Resposta direta',
+    byline: 'Revisado por Azar Pamir · Sourcing Ally, Shenzhen',
+    editorialLink: 'Padrões editoriais',
+    actionHeading: 'Guias e ferramentas recomendadas para este tema',
+    actionIntro: 'Conecte este guia aos fluxos de verificação, inspeção e preços na China.',
+    relatedHeading: 'Notas de campo relacionadas',
+    readArticle: 'Ler nota',
+    authorNote: 'Publicado pela Sourcing Ally · Com base em Shenzhen, Guangdong, apoiando busca de fornecedores, amostras, visitas a fábricas e controle de qualidade na China.',
+    nextStepEyebrow: 'PRÓXIMO PASSO',
+    nextStepTitle: 'Transforme esta pesquisa em um briefing claro.',
+    nextStepBody: 'Compartilhe seu produto, quantidade, destino e a dúvida principal do projeto.',
+    briefCta: 'Criar briefing de projeto',
+    servicesCta: 'Ver rotas e taxas',
+  },
+  ru: {
+    back: 'Вернуться в журнал',
+    minRead: 'мин чтения',
+    inThisArticle: 'В этом руководстве',
+    keyTakeaway: 'Краткий ответ',
+    byline: 'Проверено: Азар Памир · Sourcing Ally, Шэньчжэнь',
+    editorialLink: 'Редакционные стандарты',
+    actionHeading: 'Полезные инструменты и гиды по этой теме',
+    actionIntro: 'Свяжите это руководство с проверкой фабрик, контролем качества и условиями работы в Китае.',
+    relatedHeading: 'Похожие полевые заметки',
+    readArticle: 'Читать заметку',
+    authorNote: 'Опубликовано Sourcing Ally · Базируется в Шэньчжэне, Гуандун: поиск поставщиков, образцы, визиты на фабрики и контроль качества в Китае.',
+    nextStepEyebrow: 'СЛЕДУЮЩИЙ ШАГ',
+    nextStepTitle: 'Превратите это исследование в чёткий бриф.',
+    nextStepBody: 'Укажите товар, объём, рынок назначения и главный вопрос по закупке.',
+    briefCta: 'Создать бриф проекта',
+    servicesCta: 'Условия и маршруты',
+  },
+  tr: {
+    back: 'Günlüğe dön',
+    minRead: 'dk okuma',
+    inThisArticle: 'Bu rehberde',
+    keyTakeaway: 'Kısa yanıt',
+    byline: 'İnceleyen: Azar Pamir · Sourcing Ally, Shenzhen',
+    editorialLink: 'Editoryal standartlar',
+    actionHeading: 'Bu konuyla ilgili önerilen rehber ve araçlar',
+    actionIntro: 'Bu rehberi Çin’de tedarikçi doğrulama, kalite kontrol ve ücret yapısıyla birleştirin.',
+    relatedHeading: 'İlgili saha notları',
+    readArticle: 'Yazıyı oku',
+    authorNote: 'Sourcing Ally tarafından yayımlandı · Shenzhen, Guangdong merkezli Çin tedarik, numune, fabrika ziyareti ve kalite kontrol desteği.',
+    nextStepEyebrow: 'SONRAKİ ADIM',
+    nextStepTitle: 'Bu araştırmayı net bir tedarik özetine dönüştürün.',
+    nextStepBody: 'Ürününüzü, tahmini adedi, hedef pazarı ve mevcut sorunuzu paylaşın.',
+    briefCta: 'Proje özeti oluştur',
+    servicesCta: 'Rotaları ve ücretleri incele',
+  },
+  fr: {
+    back: 'Retour au journal',
+    minRead: 'min de lecture',
+    inThisArticle: 'Dans ce guide',
+    keyTakeaway: 'Réponse directe',
+    byline: 'Relu par Azar Pamir · Sourcing Ally, Shenzhen',
+    editorialLink: 'Charte éditoriale',
+    actionHeading: 'Outils et guides recommandés sur ce sujet',
+    actionIntro: 'Reliez ce guide à nos vérifications fournisseurs, inspections et tarifs en Chine.',
+    relatedHeading: 'Notes de terrain associées',
+    readArticle: 'Lire l’article',
+    authorNote: 'Publié par Sourcing Ally · Basé à Shenzhen, Guangdong : recherche fournisseurs, échantillons, visites d’usine et contrôle qualité en Chine.',
+    nextStepEyebrow: 'PROCHAINE ÉTAPE',
+    nextStepTitle: 'Transformez cette recherche en brief fournisseur clair.',
+    nextStepBody: 'Partagez votre produit, la quantité visée, le marché de destination et votre question principale.',
+    briefCta: 'Créer un brief projet',
+    servicesCta: 'Parcours et tarifs',
+  },
+};
+
+const ui = uiByLang[lang] ?? uiByLang.en;
+const canonicalUrl = `https://sourcingally.com/${lang}/blog/${article.slug}/`;
+const articleJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    datePublished: article.publishedAt,
+    dateModified: modifiedIso,
+    inLanguage: lang,
+    articleSection: topicLabel,
+    keywords: article.primaryKeyword ?? undefined,
+    wordCount: article.wordCount ?? undefined,
+    mainEntityOfPage: canonicalUrl,
+    author: {
+      '@type': 'Person',
+      name: 'Azar Pamir',
+      jobTitle: 'Founder',
+      worksFor: { '@id': 'https://sourcingally.com/#organization' },
+    },
+    publisher: {
+      '@id': 'https://sourcingally.com/#organization',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` },
+      { '@type': 'ListItem', position: 2, name: 'Journal', item: `https://sourcingally.com/${lang}/blog/` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
+    ],
+  },
+  ...(faqs.length >= 2
+    ? [{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      }]
+    : []),
+];
 ---
-<Layout title={`${article.title} | Sourcing Ally`} description={article.description} lang={lang}>
-  <main>
-    <article>
-      <header class="article-header"><div class="container article-wrap"><a class="back-link" href={`/${lang}/blog/`}>← {back}</a><p class="article-meta">SOURCING ALLY JOURNAL · {date} · {minutes} min read</p><h1>{article.title}</h1><p class="article-dek">{article.description}</p></div></header>
-      <div class="container article-layout"><div class="article-body">{blocks.map((block, index) => block.startsWith('## ') ? <h2 id={`field-guide-section-${headings.indexOf(block.slice(3)) + 1}`}>{block.slice(3)}</h2> : block.split('\n').every((line) => line.startsWith('- ')) ? <ul>{block.split('\n').map((line) => <li>{line.slice(2)}</li>)}</ul> : <p>{block}</p>)}</div>{headings.length > 0 && <aside class="article-aside"><p class="eyebrow">FIELD GUIDE</p><strong>In this article</strong><ol>{headings.map((heading, index) => <li><a href={`#field-guide-section-${index + 1}`}>{String(index + 1).padStart(2, '0')} · {heading}</a></li>)}</ol><a class="back-link" href={`/${lang}/blog/`}>{back} →</a></aside>}</div>
-    </article>
-  </main>
+<Layout
+  title={`${article.title} | Sourcing Ally`}
+  description={article.description}
+  lang={lang}
+  ogType="article"
+  publishedTime={article.publishedAt}
+  modifiedTime={modifiedIso}
+  jsonLd={articleJsonLd}
+>
+  <div class="reading-progress" aria-hidden="true"><span data-reading-progress></span></div>
+  <article data-article-root>
+    <header class="article-header">
+      <div class="container article-wrap">
+        <a class="back-link" href={`/${lang}/blog/`}>← {ui.back}</a>
+        <div class="article-meta-row">
+          <span class="article-topic-pill">{topicLabel}</span>
+          <p class="article-meta">SOURCING ALLY JOURNAL · {date} · {readMins} {ui.minRead}</p>
+        </div>
+        <h1>{article.title}</h1>
+        <p class="article-byline">
+          <span>{ui.byline}</span>
+          <span>·</span>
+          <a href={`/${lang}/editorial-policy/`}>{ui.editorialLink} ↗</a>
+        </p>
+        <div class="article-takeaway">
+          <span>{ui.keyTakeaway}</span>
+          <p class="article-dek">{article.description}</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="container article-layout">
+      <div class="article-body">
+        {headings.length > 0 && (
+          <details class="article-mobile-toc">
+            <summary>{ui.inThisArticle} ({headings.length}) <span>+</span></summary>
+            <ol>
+              {headings.map((heading, index) => (
+                <li>
+                  <a href={`#${heading.id}`}>
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <b>{heading.text}</b>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+
+        {blocks.map((block) => {
+          if (block.type === 'h2') return <h2 id={block.id}><InlineRuns runs={block.runs} /></h2>;
+          if (block.type === 'h3') return <h3><InlineRuns runs={block.runs} /></h3>;
+          if (block.type === 'ul') return <ul>{block.items.map((item) => <li><InlineRuns runs={item} /></li>)}</ul>;
+          if (block.type === 'ol') return <ol>{block.items.map((item) => <li><InlineRuns runs={item} /></li>)}</ol>;
+          if (block.type === 'blockquote') return <blockquote><InlineRuns runs={block.runs} /></blockquote>;
+          if (block.type === 'table') {
+            return (
+              <div class="article-table-wrap">
+                <table>
+                  <thead>
+                    <tr>{block.headers.map((cell) => <th><InlineRuns runs={cell} /></th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row) => <tr>{row.map((cell) => <td><InlineRuns runs={cell} /></td>)}</tr>)}
+                  </tbody>
+                </table>
+              </div>
+            );
+          }
+          return <p><InlineRuns runs={block.runs} /></p>;
+        })}
+
+        <section class="article-action-hub" aria-label={ui.actionHeading}>
+          <p class="eyebrow">SOURCING ALLY · WORKFLOW</p>
+          <h2>{ui.actionHeading}</h2>
+          <p class="article-action-intro">{ui.actionIntro}</p>
+          <div class="article-action-grid">
+            {recommendedResources.map((res) => (
+              <a class="article-action-card" href={res.href}>
+                <span>{res.eyebrow}</span>
+                <strong>{res.title}</strong>
+                <p>{res.description}</p>
+                <b>{ui.readArticle} ↗</b>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <aside class="article-author-box">
+          <p>{ui.authorNote}</p>
+        </aside>
+
+        <section class="article-next-step">
+          <p class="eyebrow">{ui.nextStepEyebrow}</p>
+          <h2>{ui.nextStepTitle}</h2>
+          <p>{ui.nextStepBody}</p>
+          <div class="article-next-actions">
+            <a class="button" href={`/${lang}/start-project/`}>{ui.briefCta} <span>↗</span></a>
+            <a class="text-link" href={lang === 'en' ? '/en/services/' : `/${lang}/fees-and-scope/`}>{ui.servicesCta} ↗</a>
+          </div>
+        </section>
+      </div>
+
+      {headings.length > 0 && (
+        <aside class="article-aside" aria-label={ui.inThisArticle}>
+          <p class="eyebrow">FIELD GUIDE</p>
+          <strong>{ui.inThisArticle}</strong>
+          <ol>
+            {headings.map((heading, index) => (
+              <li>
+                <a href={`#${heading.id}`} data-toc-link={heading.id}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <b>{heading.text}</b>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <a class="aside-cta" href={`/${lang}/start-project/`}>{ui.briefCta} ↗</a>
+          <a class="back-link" href={`/${lang}/blog/`}>{ui.back} →</a>
+        </aside>
+      )}
+    </div>
+
+    {related.length > 0 && (
+      <section class="article-related-section">
+        <div class="container">
+          <p class="eyebrow">SOURCING ALLY / JOURNAL</p>
+          <h2>{ui.relatedHeading}</h2>
+          <div class="article-related-grid">
+            {related.map((item) => (
+              <a class="article-related-card" href={`/${lang}/blog/${item.slug}/`}>
+                <small>{minutes(item.wordCount)} {ui.minRead}</small>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                <span>{ui.readArticle} ↗</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+  </article>
+
+  <script>
+    (() => {
+      const root = document.querySelector('[data-article-root]');
+      const bar = document.querySelector('[data-reading-progress]');
+      const tocLinks = [...document.querySelectorAll('[data-toc-link]')];
+      const targets = tocLinks
+        .map((link) => document.getElementById(link.getAttribute('data-toc-link') || ''))
+        .filter(Boolean);
+
+      const updateProgress = () => {
+        if (!root || !bar) return;
+        const rect = root.getBoundingClientRect();
+        const total = Math.max(1, root.scrollHeight - window.innerHeight);
+        const passed = Math.min(total, Math.max(0, -rect.top));
+        bar.style.width = `${Math.round((passed / total) * 100)}%`;
+
+        if (targets.length) {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 140) activeId = el.id;
+          }
+          tocLinks.forEach((link) => {
+            link.classList.toggle('is-active', link.getAttribute('data-toc-link') === activeId);
+          });
+        }
+      };
+
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+    })();
+  </script>
 </Layout>
-<style>.article-header{background:#f4f8ff;padding:82px 0 90px;position:relative;overflow:hidden}.article-header:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(40,103,217,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(40,103,217,.09) 1px,transparent 1px);background-size:45px 45px;opacity:.4}.article-wrap{max-width:950px;position:relative}.back-link{display:inline-block;color:var(--electric,var(--blue));font-size:.84rem;font-weight:700;margin-bottom:30px}.article-meta{color:var(--coral);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800}.article-wrap h1{font-size:clamp(2.8rem,6vw,6rem);line-height:.98;letter-spacing:-.075em;max-width:920px;margin:17px 0 24px}.article-dek{font-size:1.2rem;color:var(--muted);line-height:1.75;max-width:760px;margin:0}.article-layout{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:70px;padding-top:82px;padding-bottom:80px;max-width:1160px}.article-body{font-size:1.08rem;line-height:1.9;color:#34445a}.article-body h2{font-size:2rem;letter-spacing:-.045em;color:var(--ink);margin:48px 0 13px}.article-body p{margin:0 0 22px}.article-body ul{padding-left:24px}.article-body li{margin:8px 0}.article-aside{position:sticky;top:92px;align-self:start;height:fit-content;padding:20px;border-left:3px solid var(--electric,var(--blue));background:#f4f8ff}.article-aside>strong{display:block;margin:8px 0 15px;color:var(--ink);font-size:.95rem}.article-aside ol{display:grid;gap:9px;margin:0 0 20px;padding:0;list-style:none}.article-aside li a{color:var(--muted);font-size:.78rem;line-height:1.35;text-decoration:none}.article-aside li a:hover{color:var(--electric,var(--blue))}@media(max-width:760px){.article-layout{grid-template-columns:1fr;gap:0;padding-top:55px}.article-aside{display:none}}</style>
+
+<style>
+  .reading-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:transparent;pointer-events:none}
+  .reading-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--electric,var(--blue)),var(--gold,#f7c948));transition:width .1s linear}
+  .article-header{background:#f4f8ff;padding:64px 0 74px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  .article-header:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(40,103,217,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(40,103,217,.09) 1px,transparent 1px);background-size:45px 45px;opacity:.42}
+  .article-wrap{max-width:950px;position:relative}
+  .back-link{display:inline-block;color:var(--electric,var(--blue));font-size:.84rem;font-weight:750;margin-bottom:22px}
+  .article-meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .article-topic-pill{display:inline-block;padding:4px 9px;background:var(--gold,#f7c948);color:var(--ink);font-size:.64rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+  .article-meta{color:var(--coral);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin:0}
+  .article-wrap h1{font-size:clamp(2.35rem,5.2vw,4.5rem);line-height:1.03;letter-spacing:-.04em;max-width:900px;margin:15px 0 14px}
+  .article-byline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 24px;color:#52647a;font-size:.86rem;font-weight:600}
+  .article-byline a{color:var(--electric,var(--blue));font-weight:750;text-decoration:underline;text-underline-offset:3px}
+  .article-takeaway{background:#fff;border:1px solid #d8e0ec;border-left:4px solid var(--electric,var(--blue));padding:20px 24px;box-shadow:8px 8px 0 rgba(40,103,217,.08);max-width:780px}
+  .article-takeaway>span{display:block;color:var(--electric,var(--blue));font-size:.66rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .article-dek{font-size:1.08rem;color:#27384f;line-height:1.68;margin:0}
+  .article-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:64px;padding-top:64px;padding-bottom:76px;max-width:1160px;align-items:start}
+  .article-body{font-size:1.06rem;line-height:1.86;color:#2e3f55;min-width:0}
+  .article-body h2{font-size:clamp(1.6rem,2.7vw,2.1rem);line-height:1.15;color:var(--ink);margin:48px 0 14px;scroll-margin-top:96px}
+  .article-body h3{font-size:1.25rem;line-height:1.25;color:var(--ink);margin:30px 0 10px}
+  .article-body p{margin:0 0 20px}
+  .article-body ul,.article-body ol{padding-left:22px;margin:0 0 22px}
+  .article-body li{margin:8px 0}
+  .article-body a{color:var(--electric,var(--blue));text-decoration:underline;text-underline-offset:3px;font-weight:600}
+  .article-body blockquote{margin:24px 0;padding:16px 20px;border-left:4px solid var(--gold,#f7c948);background:#f7faff;color:var(--ink);font-weight:500}
+  .article-body code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:#eef4fb;padding:2px 6px;border-radius:4px}
+  .article-table-wrap{overflow-x:auto;margin:26px 0;border:1px solid #d8e0ec}
+  .article-body table{width:100%;border-collapse:collapse;font-size:.94rem;background:#fff}
+  .article-body th{background:#0d2b50;color:#fff;text-align:left;padding:12px 14px;font-weight:750}
+  .article-body td{padding:11px 14px;border-top:1px solid #d8e0ec}
+  .article-mobile-toc{display:none;margin-bottom:32px;border:1px solid #d8e0ec;background:#f4f8ff;padding:14px 16px}
+  .article-mobile-toc summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:.86rem;color:var(--ink);list-style:none}
+  .article-mobile-toc summary::-webkit-details-marker{display:none}
+  .article-mobile-toc ol{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .article-mobile-toc li a{display:grid;grid-template-columns:24px 1fr;gap:8px;text-decoration:none;color:#34445a;font-size:.84rem;line-height:1.35}
+  .article-mobile-toc li span{color:var(--coral);font-family:monospace;font-size:.75rem;font-weight:800}
+  .article-aside{position:sticky;top:92px;align-self:start;padding:22px;border-left:3px solid var(--electric,var(--blue));background:#f4f8ff}
+  .article-aside>strong{display:block;margin:8px 0 15px;color:var(--ink);font-size:.96rem}
+  .article-aside ol{display:grid;gap:9px;margin:0 0 18px;padding:0;list-style:none}
+  .article-aside li a{display:grid;grid-template-columns:22px 1fr;gap:8px;color:var(--muted);font-size:.79rem;line-height:1.35;text-decoration:none}
+  .article-aside li a span{color:var(--coral);font-family:monospace;font-size:.68rem;font-weight:800}
+  .article-aside li a b{font-weight:600}
+  .article-aside li a:hover,.article-aside li a.is-active{color:var(--electric,var(--blue))}
+  .article-aside li a.is-active b{font-weight:800}
+  .aside-cta{display:block;margin:14px 0 12px;padding:11px 13px;background:var(--ink);color:#fff;font-size:.76rem;font-weight:800;text-align:center;box-shadow:5px 5px 0 var(--gold,#f7c948)}
+  .aside-cta:hover{background:var(--electric,var(--blue))}
+  .article-aside .back-link{margin:8px 0 0;font-size:.76rem}
+  .article-action-hub{margin-top:48px;padding:28px;background:#f4f8ff;border:1px solid #d8e0ec}
+  .article-action-hub .eyebrow{margin-bottom:8px}
+  .article-action-hub h2{margin:0 0 8px;font-size:1.55rem}
+  .article-action-intro{margin:0 0 20px;color:#52647a;font-size:.95rem;line-height:1.6}
+  .article-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .article-action-card{display:flex;flex-direction:column;padding:18px;background:#fff;border:1px solid #d8e0ec;text-decoration:none!important;color:var(--ink)!important;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+  .article-action-card:hover{transform:translateY(-3px);border-color:var(--electric,var(--blue));box-shadow:6px 8px 0 rgba(40,103,217,.1)}
+  .article-action-card span{color:#94301f;font-size:.62rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+  .article-action-card strong{margin:10px 0 6px;font-size:1rem;line-height:1.2;color:var(--ink)}
+  .article-action-card p{margin:0 0 14px;color:#52647a;font-size:.82rem;line-height:1.55;font-weight:400}
+  .article-action-card b{margin-top:auto;color:var(--electric,var(--blue));font-size:.76rem;font-weight:800}
+  .article-author-box{margin-top:26px;padding:18px 20px;border:1px solid #d8e0ec;background:#f8fbff;font-size:.88rem;line-height:1.65;color:#42556e}
+  .article-author-box p{margin:0}
+  .article-next-step{margin-top:24px;padding:30px;background:#0d2b50;color:#fff;box-shadow:10px 10px 0 var(--gold,#f7c948)}
+  .article-next-step .eyebrow{color:var(--gold,#f7c948);margin-bottom:10px}
+  .article-next-step h2{color:#fff;margin:0 0 10px;font-size:1.7rem}
+  .article-next-step p{color:#d3e0ef;margin:0 0 22px;line-height:1.65}
+  .article-next-actions{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+  .article-next-actions a{text-decoration:none}
+  .article-next-actions .text-link{color:var(--gold,#f7c948)}
+  .article-related-section{padding:76px 0;background:#f4f8ff;border-top:1px solid #d8e0ec}
+  .article-related-section h2{margin:0 0 28px;font-size:clamp(1.75rem,3vw,2.45rem)}
+  .article-related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .article-related-card{display:flex;flex-direction:column;padding:22px;background:#fff;border:1px solid #d8e0ec;text-decoration:none;color:var(--ink);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+  .article-related-card:hover{transform:translateY(-4px);border-color:var(--electric,var(--blue));box-shadow:8px 10px 0 rgba(40,103,217,.12)}
+  .article-related-card small{color:var(--coral);font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .article-related-card h3{margin:10px 0 8px;font-size:1.12rem;line-height:1.2}
+  .article-related-card p{margin:0 0 18px;color:var(--muted);font-size:.86rem;line-height:1.6}
+  .article-related-card span{margin-top:auto;color:var(--electric,var(--blue));font-weight:800;font-size:.8rem}
+  @media(max-width:860px){
+    .article-layout{grid-template-columns:1fr;gap:0;padding-top:42px}
+    .article-aside{display:none}
+    .article-mobile-toc{display:block}
+    .article-action-grid,.article-related-grid{grid-template-columns:1fr}
+  }
+</style>
