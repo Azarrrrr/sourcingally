@@ -20,10 +20,10 @@ const localizeUiValue = (value: unknown, dictionary?: Record<string, string>): a
   return value;
 };
 const ui=buyerPathUiLocales[lang as keyof typeof buyerPathUiLocales] ?? localizeUiValue(buyerPathUiLocales.en, generatedBuyerPathUi[lang]);
-const pageJson={'@context':'https://schema.org','@type':'Article',headline:path.title,description:path.description,author:{'@type':'Organization',name:'Sourcing Ally'},publisher:{'@type':'Organization',name:'Sourcing Ally'},mainEntityOfPage:`https://sourcingally.com/${lang}/paths/${path.slug}/`};
+const pageUrl = `https://sourcingally.com/${lang}/paths/${path.slug}/`;
+const pageJson=[{'@context':'https://schema.org','@type':'Article',headline:path.title,description:path.description,inLanguage:lang,author:{'@type':'Person',name:'Azar Pamir'},publisher:{'@id':'https://sourcingally.com/#organization'},mainEntityOfPage:pageUrl},{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Sourcing Ally',item:`https://sourcingally.com/${lang}/`},{'@type':'ListItem',position:2,name:ui.back.replace(/^←\s*/, ''),item:`https://sourcingally.com/${lang}/paths/`},{'@type':'ListItem',position:3,name:path.title,item:pageUrl}]}];
 ---
-<Layout title={`${path.title} | Sourcing Ally`} description={path.description} lang={lang}>
-  <script type="application/ld+json" set:html={JSON.stringify(pageJson)}></script>
+<Layout title={`${path.title} | Sourcing Ally`} description={path.description} lang={lang} jsonLd={pageJson}>
   <article class="route-page">
 
     <header class="route-hero"><div class="container route-hero-grid"><div><a class="back-link" href={`/${lang}/paths/`}>{ui.back}</a><p class="eyebrow">{ui.route} {path.number} · {path.label}</p><h1>{path.title}</h1><p class="route-intro">{path.description}</p><p class="route-promise">{path.promise}</p><div class="route-hero-actions"><a class="button" href="#route">{ui.follow}</a><a class="text-link" href={`/${lang}/start-project/`}>{ui.brief}</a></div></div><aside class="route-status"><span>{ui.status} {path.number}</span><div class="status-steps">{path.stages.map((stage,index)=><div><b>{String(index+1).padStart(2,'0')}</b><i></i><small>{stage.title}</small></div>)}</div><p>{ui.scrollRoute}</p></aside></div></header>
