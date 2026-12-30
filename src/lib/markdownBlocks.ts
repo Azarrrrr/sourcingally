@@ -77,7 +77,15 @@ function isTableSeparator(line: string): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{2,}:?$/.test(cell));
 }
 
-export function parseMarkdownBlocks(markdown: string, locale = 'en'): {
+function normalizeForCompare(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u0400-\u04ff]+/gi, ' ').trim();
+}
+
+export function parseMarkdownBlocks(
+  markdown: string,
+  locale = 'en',
+  options: { description?: string } = {},
+): {
   blocks: MarkdownBlock[];
   headings: { id: string; text: string }[];
 } {
@@ -89,6 +97,8 @@ export function parseMarkdownBlocks(markdown: string, locale = 'en'): {
 
   const blocks: MarkdownBlock[] = [];
   const headings: { id: string; text: string }[] = [];
+  const descPrefix = options.description ? normalizeForCompare(options.description).slice(0, 72) : '';
+  let skippedDuplicateIntro = false;
 
   for (let i = 0; i < rawBlocks.length; i += 1) {
     const raw = rawBlocks[i];
@@ -100,7 +110,6 @@ export function parseMarkdownBlocks(markdown: string, locale = 'en'): {
       continue;
     }
 
-    // Handle blocks that begin with # / ## / ### / #### followed by a paragraph in the same block
     const headingLineMatch = lines[0].match(/^(#{1,4})\s+(.+)$/);
     if (headingLineMatch && lines.length === 1) {
       const level = headingLineMatch[1].length;
@@ -149,7 +158,16 @@ export function parseMarkdownBlocks(markdown: string, locale = 'en'): {
       continue;
     }
 
-    blocks.push({ type: 'p', runs: parseInlineMarkdown(lines.join(' '), locale) });
+    const joined = lines.join(' ');
+    if (!skippedDuplicateIntro && blocks.length === 0 && descPrefix.length >= 35) {
+      const paraNorm = normalizeForCompare(joined);
+      if (paraNorm.startsWith(descPrefix)) {
+        skippedDuplicateIntro = true;
+        continue;
+      }
+    }
+
+    blocks.push({ type: 'p', runs: parseInlineMarkdown(joined, locale) });
   }
 
   return { blocks, headings };

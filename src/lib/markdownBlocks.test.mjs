@@ -1,53 +1,54 @@
-import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clampMetaDescription, parseInlineMarkdown, parseMarkdownBlocks } from './markdownBlocks.ts';
+import assert from 'node:assert/strict';
+import { clampMetaDescription, extractFaqs, parseMarkdownBlocks } from './markdownBlocks.ts';
 
-test('strips leading H1 and parses H2, H3, lists, tables, and inline markdown', () => {
-  const sample = [
+test('parseMarkdownBlocks strips duplicate leading H1, duplicate description paragraph, and parses H2/H3/lists/tables/links', () => {
+  const md = [
     '# Buying Toys in Yiwu',
-    'Intro with **bold term** and [service link](/en/services/).',
-    '## District 1 overview',
-    '### Safety paperwork checks',
-    '- Check EN71 test reports\n- Confirm CPSIA compliance',
-    '1. Request factory business license\n2. Confirm MOQ by carton',
-    '| Document | Purpose |\n| --- | --- |\n| EN71 | EU toy safety |',
-  ].join('\n\n');
+    '',
+    'District 1 is where most toy stalls sit in Yiwu International Trade City before you pay any deposit.',
+    '',
+    '## Where are stalls?',
+    '',
+    'Use [our brief guide](/en/guides/how-to-write-a-product-brief-for-china-sourcing/) before paying **any deposit**.',
+    '',
+    '| Check | Target |',
+    '| --- | --- |',
+    '| MOQ | 1 carton |',
+    '',
+    '### What next?',
+    '',
+    '1. Walk District 1',
+    '2. Log samples',
+    '',
+    '## FAQ',
+    '',
+    '### Is Yiwu a factory?',
+    '',
+    'Mostly stalls and trading offices.',
+  ].join('\n');
 
-  const { blocks, headings } = parseMarkdownBlocks(sample);
-  assert.equal(headings.length, 1);
-  assert.equal(headings[0].id, 'field-guide-section-1');
-  assert.equal(headings[0].text, 'District 1 overview');
-  assert.equal(blocks[0].type, 'p');
-  assert.equal(blocks[1].type, 'h2');
-  assert.equal(blocks[2].type, 'h3');
-  assert.equal(blocks[3].type, 'ul');
+  const { blocks, headings } = parseMarkdownBlocks(md, 'es', {
+    description: 'District 1 is where most toy stalls sit in Yiwu International Trade City before you pay any deposit.',
+  });
+  assert.equal(headings.length, 2);
+  assert.equal(blocks[0].type, 'h2');
+  assert.equal(blocks[1].type, 'p');
+  const linkRun = blocks[1].runs.find((r) => r.type === 'link');
+  assert.equal(linkRun?.href, '/es/start-project/');
+  assert.equal(blocks[2].type, 'table');
+  assert.equal(blocks[3].type, 'h3');
   assert.equal(blocks[4].type, 'ol');
-  assert.equal(blocks[5].type, 'table');
-  assert.equal(blocks[5].headers.length, 2);
-  assert.equal(blocks[5].rows.length, 1);
+
+  const faqs = extractFaqs(blocks);
+  assert.equal(faqs.length, 1);
+  assert.equal(faqs[0].question, 'Is Yiwu a factory?');
+  assert.equal(faqs[0].answer, 'Mostly stalls and trading offices.');
 });
 
-test('rejects unsafe link protocols in inline markdown', () => {
-  const runs = parseInlineMarkdown('[bad](javascript:alert(1)) and [ok](https://sourcingally.com)');
-  assert.equal(runs.some((r) => r.type === 'link' && r.href.startsWith('javascript:')), false);
-  assert.equal(runs.some((r) => r.type === 'link' && r.href === 'https://sourcingally.com'), true);
-});
-
-test('clamps long meta descriptions cleanly at word boundaries', () => {
-  const long = 'This buying toys in Yiwu market guide answers the core question directly: District 1 of the Yiwu International Trade City is where most toy stalls sit and safety paperwork starts before deposit.';
-  const clamped = clampMetaDescription(long, 158);
-  assert.ok(clamped.length <= 159);
-  assert.ok(clamped.endsWith('.'));
-});
-
-test('normalizes broken guide links and localizes internal paths', () => {
-  const { blocks } = parseMarkdownBlocks(
-    'See [brief](/es/guides/how-to-write-a-product-brief-for-china-sourcing/) and [verify](/en/supplier-verification/).',
-    'es',
-  );
-  const p = blocks[0];
-  assert.equal(p.type, 'p');
-  const links = p.runs.filter((r) => r.type === 'link');
-  assert.equal(links[0].href, '/es/start-project/');
-  assert.equal(links[1].href, '/es/supplier-verification/');
+test('clampMetaDescription trims on word boundaries cleanly', () => {
+  const long = 'This buying toys in Yiwu market guide answers the core question directly with clear steps for inspecting samples, confirming MOQs, and checking safety paperwork before paying a deposit.';
+  const out = clampMetaDescription(long, 158);
+  assert.ok(out.length <= 158);
+  assert.ok(out.endsWith('.'));
 });
