@@ -14,7 +14,7 @@ body .language-picker > summary { min-height: 44px; display: flex; align-items: 
 body .button-small { min-height: 44px; }
 .language-picker__panel a,
 .mobile-nav-panel a { min-height: 44px; display: flex; align-items: center; }
-.language-picker__panel a[aria-current="true"] { background: #eef6f2; color: #0a5c56; }
+.language-picker__panel a[aria-current="true"] { background: #eef4ff; color: #2867d9; }
 
 /* Preserve an obvious keyboard focus indicator on custom controls. */
 .nav-trigger:focus-visible,

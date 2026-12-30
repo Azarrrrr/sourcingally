@@ -67,7 +67,7 @@ export async function GET() {
       .filter((article) => typeof article.slug === 'string' && article.slug.length > 0)
       .map((article) => ({
         loc: `${base}/${lang}/blog/${article.slug}/`,
-        lastmod: toIsoDate(article.publishedAt),
+        lastmod: toIsoDate(article._updatedAt ?? article.publishedAt),
       }));
   }))).flat();
 
@@ -86,8 +86,7 @@ export async function GET() {
     )
     .join('');
 
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sourcingally.com/schemas/sitemap" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${urlsXml}</urlset>`
-    .replace('xmlns="http://www.sourcingally.com/schemas/sitemap" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"', 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urlsXml}</urlset>`;
 
   return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 }
