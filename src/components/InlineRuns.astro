@@ -1,0 +1,27 @@
+---
+import type { InlineRun } from '../lib/markdownBlocks';
+
+interface Props {
+  runs: InlineRun[];
+}
+
+const { runs } = Astro.props;
+---
+{runs.map((run) => {
+  if (run.type === 'strong') return <strong>{run.value}</strong>;
+  if (run.type === 'em') return <em>{run.value}</em>;
+  if (run.type === 'code') return <code>{run.value}</code>;
+  if (run.type === 'link') {
+    const isExternal = /^https?:\/\//i.test(run.href) && !run.href.startsWith('https://sourcingally.com');
+    return (
+      <a
+        href={run.href}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener noreferrer' : undefined}
+      >
+        {run.label}
+      </a>
+    );
+  }
+  return run.value;
+})}
