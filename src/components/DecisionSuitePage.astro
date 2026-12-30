@@ -17,8 +17,34 @@ const blogRoutesByLocale = blogRouteMap as Record<string, string[]>;
 const englishGuideLabels: Record<string, string> = { en: 'English article', es: 'Artículo en inglés', pt: 'Artigo em inglês', ru: 'Статья на английском', tr: 'İngilizce makale', fr: 'Article en anglais', ja: '英語の記事', de: 'Artikel auf Englisch', ar: 'مقالة باللغة الإنجليزية', id: 'Artikel berbahasa Inggris', it: 'Articolo in inglese' };
 const isEnglishGuide = (href: string) => href.startsWith('/blog/') && !blogRoutesByLocale[lang]?.includes(href);
 const localized = (href: string) => isEnglishGuide(href) ? `/en${href}` : `/${lang}${href}`;
+const slugMap: Record<PageKey, string> = {
+  supplierVerification: 'supplier-verification',
+  productSamples: 'product-samples',
+  factoryVisits: 'factory-visits',
+  qualityControlPlan: 'quality-control-plan',
+};
+const pageUrl = `https://sourcingally.com/${lang}/${slugMap[pageKey]}/`;
+const decisionJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: copy.metaTitle,
+    description: copy.metaDescription,
+    url: pageUrl,
+    inLanguage: lang,
+    isPartOf: { '@id': 'https://sourcingally.com/#website' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` },
+      { '@type': 'ListItem', position: 2, name: copy.title, item: pageUrl },
+    ],
+  },
+];
 ---
-<Layout title={copy.metaTitle} description={copy.metaDescription} lang={lang}>
+<Layout title={copy.metaTitle} description={copy.metaDescription} lang={lang} jsonLd={decisionJsonLd}>
   <section class="decision-hero">
     <div class="container decision-hero-grid">
       <div>

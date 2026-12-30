@@ -18,8 +18,28 @@ const title = copy?.metaTitle ?? fallbackCopy!.metaTitle;
 const description = copy?.metaDescription ?? fallbackCopy!.metaDescription;
 const localized = (href: string) => `/${lang}${href}`;
 const sectionLabels = foundationSectionLabels[lang as keyof typeof foundationSectionLabels];
+const pageUrl = `https://sourcingally.com/${lang}/fees-and-scope/`;
+const feesJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'Sourcing Ally China Sourcing & Factory Support',
+    description,
+    url: pageUrl,
+    areaServed: 'International',
+    provider: { '@id': 'https://sourcingally.com/#organization' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` },
+      { '@type': 'ListItem', position: 2, name: title, item: pageUrl },
+    ],
+  },
+];
 ---
-<Layout title={title} description={description} lang={lang} noindex={isPartialLocale}>
+<Layout title={title} description={description} lang={lang} noindex={isPartialLocale} jsonLd={feesJsonLd}>
   {isPartialLocale ? <FoundationRouteFallback lang={lang as PartialFoundationLanguage} page="feesAndScope" /> : <>
     <section class="foundation-hero foundation-fee-hero">
       <div class="container foundation-hero-grid">
