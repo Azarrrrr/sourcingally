@@ -1,0 +1,100 @@
+---
+import type { UpgradeFaq, UpgradeTable } from '../data/decisionSuiteUpgrades';
+import { uiLabels11 } from '../data/decisionSuiteUpgrades';
+
+interface Props {
+  lang: string;
+  directAnswer?: string;
+  table?: UpgradeTable;
+  editorialImage?: {
+    src: string;
+    alt: string;
+    caption: string;
+  };
+  faqs?: UpgradeFaq[];
+  journalLinks?: { label: string; href: string }[];
+  showEnglishContent?: boolean;
+}
+
+const {
+  lang,
+  directAnswer,
+  table,
+  editorialImage,
+  faqs = [],
+  journalLinks = [],
+  showEnglishContent = lang === 'en',
+} = Astro.props;
+
+const labels = uiLabels11[lang as keyof typeof uiLabels11] ?? uiLabels11.en;
+---
+{showEnglishContent && directAnswer && (
+  <aside class="geo-direct-card" aria-label={labels.directAnswer}>
+    <p class="geo-direct-eyebrow">{labels.directAnswer}</p>
+    <p class="geo-direct-text">{directAnswer}</p>
+  </aside>
+)}
+
+{showEnglishContent && table && (
+  <section class="geo-table-section">
+    <h2>{table.heading}</h2>
+    <div class="geo-table-wrap">
+      <table class="geo-table">
+        <thead>
+          <tr>
+            {table.columns.map((col) => <th scope="col">{col}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row) => (
+            <tr>
+              <th scope="row">{row[0]}</th>
+              <td>{row[1]}</td>
+              <td>{row[2]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+)}
+
+{showEnglishContent && editorialImage && (
+  <figure class="geo-editorial-figure">
+    <img src={editorialImage.src} alt={editorialImage.alt} width="1200" height="800" loading="eager" decoding="sync" />
+    <figcaption>{editorialImage.caption}</figcaption>
+  </figure>
+)}
+
+{showEnglishContent && faqs.length > 0 && (
+  <section class="geo-faq-section">
+    <h2>{labels.faqHeading}</h2>
+    <div class="geo-faq-list">
+      {faqs.map((item, idx) => (
+        <details open={idx === 0}>
+          <summary><span>{item.q}</span><i aria-hidden="true">+</i></summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+)}
+
+{journalLinks.length > 0 && (
+  <section class="geo-journal-section">
+    <h2>{labels.deepDives}</h2>
+    <div class="geo-journal-grid">
+      {journalLinks.map((link) => (
+        <a
+          class="geo-journal-card"
+          href={link.href}
+          hreflang={lang !== 'en' && link.href.startsWith('/en/') ? 'en' : undefined}
+        >
+          <small>{lang === 'en' ? 'SOURCING ALLY JOURNAL' : labels.englishArticleBadge}</small>
+          <b>{link.label}</b>
+          <span>↗</span>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

@@ -1,6 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import GeoUpgradeBlock from './GeoUpgradeBlock.astro';
 import { decisionSuite, type DecisionLanguage } from '../data/decision-suite';
+import { decisionUpgrades } from '../data/decisionSuiteUpgrades';
 import { sequenceLabel } from '../data/static-chrome';
 import blogRouteMap from '../data/blog-route-map.json';
 
@@ -24,6 +26,7 @@ const slugMap: Record<PageKey, string> = {
   qualityControlPlan: 'quality-control-plan',
 };
 const pageUrl = `https://sourcingally.com/${lang}/${slugMap[pageKey]}/`;
+const upgrade = decisionUpgrades[pageKey];
 const decisionJsonLd = [
   {
     '@context': 'https://schema.org',
@@ -36,12 +39,33 @@ const decisionJsonLd = [
   },
   {
     '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: copy.title,
+    description: copy.metaDescription,
+    inLanguage: lang,
+    author: { '@type': 'Person', name: 'Azar Pamir' },
+    publisher: { '@id': 'https://sourcingally.com/#organization' },
+    mainEntityOfPage: pageUrl,
+  },
+  {
+    '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` },
       { '@type': 'ListItem', position: 2, name: copy.title, item: pageUrl },
     ],
   },
+  ...(lang === 'en' && upgrade?.faqs?.length
+    ? [{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: upgrade.faqs.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      }]
+    : []),
 ];
 ---
 <Layout title={copy.metaTitle} description={copy.metaDescription} lang={lang} jsonLd={decisionJsonLd}>
@@ -71,10 +95,12 @@ const decisionJsonLd = [
 
   <section class="decision-section">
     <div class="container">
+      {lang === 'en' && upgrade && <GeoUpgradeBlock lang={lang} directAnswer={upgrade.directAnswer} />}
       <div class="decision-heading decision-heading-split"><div><p class="eyebrow">{sequenceLabel(lang, '02', 'EVIDENCE PATH')}</p><h2>{copy.evidenceTitle}</h2></div><p>{copy.evidenceIntro}</p></div>
       <div class="decision-evidence-list">
         {copy.evidence.map((item) => <article><span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></article>)}
       </div>
+      {upgrade && <GeoUpgradeBlock lang={lang} table={upgrade.table} editorialImage={upgrade.editorialImage} faqs={upgrade.faqs} journalLinks={upgrade.journalLinks} showEnglishContent={lang === 'en'} />}
     </div>
   </section>
 
