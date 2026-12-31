@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # generated og image
 public/images/og-sourcingally.png
+
+# generated redirects (built from scripts/sanity_delete_redirects.txt)
+public/_redirects
