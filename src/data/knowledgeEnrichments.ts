@@ -212,7 +212,7 @@ export const knowledgeEnrichments: Record<string, KnowledgeEnrichment> = {
     ],
     journalLinks: [
       { label: 'Deposit Structures Compared: 30/70, 50/50 & Milestones', href: '/en/blog/deposit-structures-compared-30-70-50-50-and-milestone-payments-for-beginners/' },
-      { label: 'Lead Times Compared: China vs. Southeast Asia vs. Mexico', href: '/en/blog/lead-times-compared-china-vs-southeast-asia-vs-mexico/' },
+      { label: 'Pre-Production Meeting Agenda for China Factories', href: '/en/blog/how-to-run-pre-production-meeting-china-factory-evidence-led-agenda/' },
     ],
     editorialImage: {
       src: '/images/journal/supplier-change-control-editorial.webp',
@@ -589,7 +589,7 @@ export const knowledgeEnrichments: Record<string, KnowledgeEnrichment> = {
     ],
     journalLinks: [
       { label: 'Buying Home Goods in Yiwu District 4: Daily Necessities', href: '/en/blog/buying-home-goods-in-yiwu-district-4-daily-necessities-at-scale/' },
-      { label: 'China vs. Vietnam for Plastic Housewares: Tooling & MOQs', href: '/en/blog/china-vs-vietnam-for-plastic-housewares-tooling-moqs-and-lead-times/' },
+      { label: 'Food-Contact Compliance for Plastics and Melamine', href: '/en/blog/food-contact-compliance-for-plastics-and-melamine-migration-testing-explained/' },
       { label: 'Air Fryer Adoption & Western Kitchen Trends for Importers', href: '/en/blog/air-fryer-adoption-western-kitchen-trends-importers-should-know/' },
     ],
   },
@@ -1209,7 +1209,7 @@ export const knowledgeEnrichments: Record<string, KnowledgeEnrichment> = {
       },
     ],
     journalLinks: [
-      { label: 'Chinese New Year 2027 Dates & Shutdown Planning', href: '/en/blog/chinese-new-year-2027-dates-and-shutdown-planning/' },
+      { label: 'How Chinese Public Holidays Affect Sourcing and Shipping', href: '/en/blog/chinese-public-holidays-sourcing-shipping-timelines/' },
       { label: 'Chinese New Year: How the 3-Week Shutdown Affects Supply Chains', href: '/en/blog/chinese-new-year-how-the-3-week-shutdown-affects-your-supply-chain/' },
       { label: 'Chinese New Year Production Calendar: Ordering Around Shutdown', href: '/en/blog/chinese-new-year-production-calendar-ordering-around-the-shutdown/' },
     ],
