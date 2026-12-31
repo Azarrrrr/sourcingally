@@ -368,7 +368,7 @@ const articleJsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` },
-      { '@type': 'ListItem', position: 2, name: 'Journal', item: `https://sourcingally.com/${lang}/blog/` },
+      { '@type': 'ListItem', position: 2, name: ui.back, item: `https://sourcingally.com/${lang}/blog/` },
       { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
     ],
   },
@@ -401,7 +401,7 @@ const articleJsonLd = [
         <a class="back-link" href={`/${lang}/blog/`}>← {ui.back}</a>
         <div class="article-meta-row">
           <span class="article-topic-pill">{topicLabel}</span>
-          <p class="article-meta">SOURCING ALLY JOURNAL · {date} · {readMins} {ui.minRead}</p>
+          <p class="article-meta">SOURCING ALLY · {date} · {readMins} {ui.minRead}</p>
         </div>
         <h1>{article.title}</h1>
         <p class="article-byline">
@@ -458,7 +458,7 @@ const articleJsonLd = [
         })}
 
         <section class="article-action-hub" aria-label={ui.actionHeading}>
-          <p class="eyebrow">SOURCING ALLY · WORKFLOW</p>
+          <p class="eyebrow">SOURCING ALLY</p>
           <h2>{ui.actionHeading}</h2>
           <p class="article-action-intro">{ui.actionIntro}</p>
           <div class="article-action-grid">
@@ -490,7 +490,7 @@ const articleJsonLd = [
 
       {headings.length > 0 && (
         <aside class="article-aside" aria-label={ui.inThisArticle}>
-          <p class="eyebrow">FIELD GUIDE</p>
+          <p class="eyebrow">SOURCING ALLY</p>
           <strong>{ui.inThisArticle}</strong>
           <ol>
             {headings.map((heading, index) => (
