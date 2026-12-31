@@ -20,7 +20,7 @@ test("deliverablePreviewsLocales covers all 11 languages with all 3 deliverable 
 
 test("knowledge section templates are indexable across all translated languages", () => {
   const hub = fs.readFileSync(new URL("../pages/[lang]/[section]/index.astro", import.meta.url), "utf8");
-  const detail = fs.readFileSync(new RegExp ? "../pages/[lang]/[section]/[slug].astro" : "../pages/[lang]/[section]/[slug].astro", "utf8");
+  const detail = fs.readFileSync(new URL("../pages/[lang]/[section]/[slug].astro", import.meta.url), "utf8");
   assert.doesNotMatch(hub, /noindex=\{lang !== 'en'\}/);
   assert.doesNotMatch(detail, /noindex=\{lang !== 'en'\}/);
   assert.doesNotMatch(hub, /locale-source-only/);

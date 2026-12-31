@@ -28,3 +28,10 @@ test('contains no local Markdown collection or fallback reader dependency', asyn
     assert.doesNotMatch(source, /Markdown fallback/);
   }
 });
+
+test('blog detail page clamps SERP meta title and description while keeping full H1', async () => {
+  const detail = await readFile(detailUrl, 'utf8');
+  assert.match(detail, /clampMetaDescription\(article\.description,\s*158\)/);
+  assert.match(detail, /clampMetaTitle\(article\.title,\s*56\)/);
+  assert.match(detail, /<h1>\{article\.title\}<\/h1>/);
+});
