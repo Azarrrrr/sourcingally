@@ -6,12 +6,13 @@ import { pathUpgrades } from '../../../data/decisionSuiteUpgrades';
 import { buyerPathLocales } from '../../../data/buyer-path-locales';
 import { buyerPathUiLocales } from '../../../data/buyer-path-ui-locales';
 import generatedBuyerPathUiTranslations from '../../../data/generatedBuyerPathUiTranslations.json';
+import { cleanLocalizedDeep } from '../../../lib/cleanTranslation';
 export function getStaticPaths(){return ['en','es','pt','ru','tr','fr','ja','de','ar','id','it'].flatMap(lang=>buyerPaths.map(path=>({params:{lang,slug:path.slug},props:{lang,slug:path.slug}})))}
 const {slug,lang}=Astro.props;
 const sourcePath=buyerPaths.find(item=>item.slug===slug);
 if (!sourcePath) throw new Error(`Unknown buyer path: ${slug}`);
 const localPath=lang==='en' ? undefined : buyerPathLocales[lang as keyof typeof buyerPathLocales]?.paths.find(item=>item.slug===slug);
-const path=localPath ? {...sourcePath,...localPath,stages:sourcePath.stages.map((item,index)=>({...item,...localPath.stages[index]})),risks:sourcePath.risks.map((item,index)=>({...item,...localPath.risks[index]})),next:sourcePath.next.map((item,index)=>({...item,label:localPath.nextLabels[index]}))} : sourcePath;
+const path=cleanLocalizedDeep(localPath ? {...sourcePath,...localPath,stages:sourcePath.stages.map((item,index)=>({...item,...localPath.stages[index]})),risks:sourcePath.risks.map((item,index)=>({...item,...localPath.risks[index]})),next:sourcePath.next.map((item,index)=>({...item,label:localPath.nextLabels[index]}))} : sourcePath, lang);
 const localHref=(href:string)=>href.replace(/^\/en/,`/${lang}`);
 const generatedBuyerPathUi = generatedBuyerPathUiTranslations as Partial<Record<string, Record<string, string>>>;
 const localizeUiValue = (value: unknown, dictionary?: Record<string, string>): any => {
