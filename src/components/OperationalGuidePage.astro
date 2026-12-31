@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import GeoUpgradeBlock from './GeoUpgradeBlock.astro';
 import { operationalGuides, type OperationalGuideLanguage } from '../data/operational-guides';
-import { decisionUpgrades } from '../data/decisionSuiteUpgrades';
+import { getDecisionUpgrade } from '../data/decisionSuiteUpgrades';
 import { sequenceLabel } from '../data/static-chrome';
 import { cleanLocalizedDeep } from '../lib/cleanTranslation';
 import blogRouteMap from '../data/blog-route-map.json';
@@ -26,7 +26,7 @@ const slugMap: Record<PageKey, string> = {
   chinaBusinessTravel: 'china-business-travel',
 };
 const pageUrl = `https://sourcingally.com/${lang}/${slugMap[pageKey]}/`;
-const upgrade = decisionUpgrades[pageKey];
+const upgrade = getDecisionUpgrade(pageKey, lang);
 const operationalJsonLd = [
   {
     '@context': 'https://schema.org',
@@ -55,7 +55,7 @@ const operationalJsonLd = [
       { '@type': 'ListItem', position: 2, name: copy.title, item: pageUrl },
     ],
   },
-  ...(lang === 'en' && upgrade?.faqs?.length
+  ...(upgrade?.faqs?.length
     ? [{
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -95,12 +95,12 @@ const operationalJsonLd = [
 
   <section class="decision-section">
     <div class="container">
-      {lang === 'en' && upgrade && <GeoUpgradeBlock lang={lang} directAnswer={upgrade.directAnswer} />}
+      {upgrade && <GeoUpgradeBlock lang={lang} directAnswer={upgrade.directAnswer} showEnglishContent={true} />}
       <div class="decision-heading decision-heading-split"><div><p class="eyebrow">{sequenceLabel(lang, '02', 'PREPARE THE HANDOVER')}</p><h2>{copy.evidenceTitle}</h2></div><p>{copy.evidenceIntro}</p></div>
       <div class="decision-evidence-list">
         {copy.evidence.map((item) => <article><span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></article>)}
       </div>
-      {upgrade && <GeoUpgradeBlock lang={lang} table={upgrade.table} editorialImage={upgrade.editorialImage} faqs={upgrade.faqs} journalLinks={upgrade.journalLinks} showEnglishContent={lang === 'en'} />}
+      {upgrade && <GeoUpgradeBlock lang={lang} table={upgrade.table} editorialImage={upgrade.editorialImage} faqs={upgrade.faqs} journalLinks={upgrade.journalLinks} showEnglishContent={true} />}
     </div>
   </section>
 

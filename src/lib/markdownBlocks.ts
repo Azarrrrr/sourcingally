@@ -203,6 +203,16 @@ export function clampMetaTitle(value: string, maxLength = 56): string {
   return trimmed.replace(/[,:;.\-\s–—|/]+$/, '');
 }
 
+export function formatMetaTitle(value: string, maxPrefixLength = 56): string {
+  const clean = (value ?? '').replace(/\s+/g, ' ').trim();
+  const brandSuffix = ' | Sourcing Ally';
+  if (clean.endsWith(brandSuffix)) {
+    const prefix = clean.slice(0, -brandSuffix.length).trim();
+    return `${clampMetaTitle(prefix, maxPrefixLength)}${brandSuffix}`;
+  }
+  return clampMetaTitle(clean, maxPrefixLength + brandSuffix.length);
+}
+
 export function extractFaqs(blocks: MarkdownBlock[]): { question: string; answer: string }[] {
   const faqs: { question: string; answer: string }[] = [];
   let inFaq = false;

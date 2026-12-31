@@ -4,6 +4,7 @@ import {
   clampMetaDescription,
   clampMetaTitle,
   extractFaqs,
+  formatMetaTitle,
   parseMarkdownBlocks,
 } from './markdownBlocks.ts';
 
@@ -81,4 +82,15 @@ test('clampMetaTitle leaves <= 56 char titles intact and clamps longer titles cl
   assert.ok(japanese.length > 56);
   const clampedJa = clampMetaTitle(japanese, 56);
   assert.equal(clampedJa.length, 56);
+});
+
+test('formatMetaTitle clamps over-long non-blog titles while preserving | Sourcing Ally suffix', () => {
+  const shortBlog = 'Verify a China Factory Before Paying | Sourcing Ally';
+  assert.equal(formatMetaTitle(shortBlog, 56), shortBlog);
+
+  const longFrCity = "Approvisionnement depuis Shenzhen : électronique, matériel et chaînes d'approvisionnement à rotation rapide | Sourcing Ally";
+  const formatted = formatMetaTitle(longFrCity, 56);
+  assert.ok(formatted.endsWith(' | Sourcing Ally'));
+  assert.ok(formatted.length <= 56 + ' | Sourcing Ally'.length);
+  assert.ok(!formatted.startsWith('undefined'));
 });

@@ -4,7 +4,7 @@ import GeoUpgradeBlock from '../../components/GeoUpgradeBlock.astro';
 import DeliverablePreviews from '../../components/DeliverablePreviews.astro';
 import FoundationRouteFallback from '../../components/FoundationRouteFallback.astro';
 import { foundationPages, type FoundationLanguage } from '../../data/foundation-pages';
-import { howWeWorkTable } from '../../data/decisionSuiteUpgrades';
+import { getHowWeWorkGeo } from '../../data/decisionSuiteUpgrades';
 import { foundationRouteFallbacks, type PartialFoundationLanguage } from '../../data/foundation-route-fallbacks';
 import { foundationSectionLabels } from '../../data/foundation-section-labels';
 
@@ -21,6 +21,7 @@ const title = copy?.metaTitle ?? fallbackCopy!.metaTitle;
 const description = copy?.metaDescription ?? fallbackCopy!.metaDescription;
 const localized = (href: string) => `/${lang}${href}`;
 const sectionLabels = foundationSectionLabels[lang as keyof typeof foundationSectionLabels];
+const howWeWorkGeo = getHowWeWorkGeo(lang);
 const pageUrl = `https://sourcingally.com/${lang}/how-we-work/`;
 const howJsonLd = [
   {
@@ -67,13 +68,9 @@ const howJsonLd = [
         </div>
         <GeoUpgradeBlock
           lang={lang}
-          table={howWeWorkTable}
-          editorialImage={{
-            src: '/images/journal/purchase-order-editorial.webp',
-            alt: 'Sourcing Ally 5-stage workflow connecting product brief, sample sign-off, and purchase order verification',
-            caption: 'Each project stage builds one documented record before production deposits or final payments are made.',
-          }}
-          showEnglishContent={lang === 'en'}
+          table={howWeWorkGeo.table}
+          editorialImage={howWeWorkGeo.editorialImage}
+          showEnglishContent={true}
         />
       </div>
     </section>
