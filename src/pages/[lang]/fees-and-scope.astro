@@ -21,6 +21,64 @@ const description = copy?.metaDescription ?? fallbackCopy!.metaDescription;
 const localized = (href: string) => `/${lang}${href}`;
 const sectionLabels = foundationSectionLabels[lang as keyof typeof foundationSectionLabels];
 const u = homepageUpgradesByLang[lang] ?? homepageUpgradesByLang.en;
+const feesGeoByLang: Record<string, { directAnswer: string; imgAlt: string; imgCaption: string }> = {
+  en: {
+    directAnswer: 'Sourcing Ally offers two transparent pricing structures: a minimum 5% sourcing fee when ordering through Sourcing Ally (covering supplier sourcing, sample coordination, factory checks, quality control, and packaging), or $150 per day for independent factory visits when you place orders directly with your supplier.',
+    imgAlt: 'Sourcing Ally quote comparison, purchase order scope, and quality-control documentation',
+    imgCaption: 'Fee scope and deliverables are agreed in writing against your product brief before work begins.',
+  },
+  es: {
+    directAnswer: 'Sourcing Ally ofrece dos modelos claros de tarifas: comisión mínima del 5% al comprar mediante Sourcing Ally (búsqueda de proveedores, muestras, fábrica, control de calidad y embalaje), o $150 USD por día para visitas independientes a fábricas cuando compra directamente.',
+    imgAlt: 'Comparación de cotizaciones, alcance de orden de compra y documentación de control de calidad de Sourcing Ally',
+    imgCaption: 'El alcance y los entregables se acuerdan por escrito según su briefing antes de iniciar el proyecto.',
+  },
+  pt: {
+    directAnswer: 'A Sourcing Ally oferece duas estruturas transparentes: taxa mínima de 5% em pedidos gerenciados pela Sourcing Ally (pesquisa de fornecedores, amostras, fábrica, controle de qualidade e embalagem), ou US$ 150 por dia para visitas independentes quando você compra direto.',
+    imgAlt: 'Comparação de cotações, escopo do pedido de compra e documentação de controle de qualidade da Sourcing Ally',
+    imgCaption: 'O escopo da taxa e os entregáveis são acordados por escrito com base no seu briefing antes do início do trabalho.',
+  },
+  ru: {
+    directAnswer: 'Sourcing Ally работает по двум прозрачным схемам: минимальная комиссия 5% при заказе через Sourcing Ally (поиск поставщиков, образцы, фабрика, контроль качества и упаковка) или $150 в день за независимый выезд на фабрику, если вы заказываете напрямую.',
+    imgAlt: 'Сравнение расчётов, объём заказа на закупку и документация контроля качества Sourcing Ally',
+    imgCaption: 'Состав услуг, ответственность и форматы отчётов фиксируются письменно по вашему брифу до старта.',
+  },
+  tr: {
+    directAnswer: 'Sourcing Ally iki net ücret modeli sunar: Sourcing Ally üzerinden yönetilen siparişlerde minimum %5 komisyon (tedarikçi bulma, numune, fabrika kontrolü, kalite ve ambalaj) veya doğrudan fabrikadan sipariş verdiğinizde günlük $150 bağımsız fabrika ziyareti.',
+    imgAlt: 'Sourcing Ally teklif karşılaştırması, satın alma siparişi kapsamı ve kalite kontrol belgeleri',
+    imgCaption: 'Ücret kapsamı ve teslimatlar, çalışma başlamadan önce proje özetinize göre yazılı olarak onaylanır.',
+  },
+  fr: {
+    directAnswer: 'Sourcing Ally propose deux tarifs transparents : une commission minimale de 5 % pour les commandes gérées via Sourcing Ally (recherche fournisseurs, échantillons, usine, contrôle qualité et emballage), ou 150 $ par jour pour une visite d’usine indépendante.',
+    imgAlt: 'Comparatif de devis, périmètre de bon de commande et documentation contrôle qualité Sourcing Ally',
+    imgCaption: 'Le périmètre tarifaire et les livrables sont validés par écrit sur la base de votre brief avant le démarrage.',
+  },
+  ja: {
+    directAnswer: 'Sourcing Allyは明確な2つの料金体系を採用しています。当社経由の発注管理は最低手数料5%（工場調査・サンプル手配・工場確認・品質管理・梱包調整を含む）、お客様が工場と直接取引される場合の独立工場訪問サポートは1日150米ドルです。',
+    imgAlt: 'Sourcing Allyの見積比較・発注仕様確認・品質管理ドキュメント図',
+    imgCaption: '手数料の対象範囲と提出ドキュメントは、プロジェクト開始前にブリーフに基づいて書面で合意します。',
+  },
+  de: {
+    directAnswer: 'Sourcing Ally bietet zwei transparente Modelle: mindestens 5 % Beschaffungsgebühr bei Bestellungen über Sourcing Ally (Lieferantensuche, Muster, Werksprüfung, QC und Verpackung) oder 150 USD pro Tag für unabhängige Fabrikbesuche bei Direktbestellung.',
+    imgAlt: 'Sourcing Ally Angebotsvergleich, Bestellumfang und Qualitätskontrolldokumentation',
+    imgCaption: 'Leistungsumfang und Ergebnisse werden vor Projektstart schriftlich auf Basis Ihres Briefings vereinbart.',
+  },
+  ar: {
+    directAnswer: 'تقدم Sourcing Ally هيكلَي تسعير واضحين: حد أدنى 5% للطلبات المُدارة عبر Sourcing Ally (البحث عن الموردين، العينات، فحص المصنع، الجودة والتغليف)، أو 150 دولاراً في اليوم لزيارات المصانع المستقلة عند الشراء مباشرة من المصنع.',
+    imgAlt: 'مقارنة عروض الأسعار ونطاق أمر الشراء وتوثيق فحص الجودة في Sourcing Ally',
+    imgCaption: 'يتم الاتفاق كتابياً على نطاق الرسوم والمخرجات وفق ملخص مشروعك قبل بدء العمل.',
+  },
+  id: {
+    directAnswer: 'Sourcing Ally menawarkan dua skema tarif transparan: biaya minimum 5% untuk pesanan yang dikelola melalui Sourcing Ally (pencarian pemasok, sampel, cek pabrik, QC, dan kemasan), atau $150 per hari untuk kunjungan pabrik independen bila Anda memesan langsung.',
+    imgAlt: 'Perbandingan penawaran, cakupan pesanan pembelian, dan dokumentasi kontrol kualitas Sourcing Ally',
+    imgCaption: 'Cakupan biaya dan laporan hasil disepakati secara tertulis sesuai brief produk sebelum pekerjaan dimulai.',
+  },
+  it: {
+    directAnswer: 'Sourcing Ally offre due tariffe trasparenti: minimo 5% sugli ordini gestiti tramite Sourcing Ally (ricerca fornitori, campioni, verifica fabbrica, controllo qualità e packaging), oppure 150 USD al giorno per visite indipendenti in fabbrica quando ordini direttamente.',
+    imgAlt: 'Confronto preventivi, ambito ordine d’acquisto e documentazione controllo qualità Sourcing Ally',
+    imgCaption: 'Ambito delle tariffe e deliverable vengono concordati per iscritto sul tuo brief prima di iniziare.',
+  },
+};
+const feesGeo = feesGeoByLang[lang] ?? feesGeoByLang.en;
 const pageUrl = `https://sourcingally.com/${lang}/fees-and-scope/`;
 const feesJsonLd = [
   {
@@ -108,18 +166,18 @@ const feesJsonLd = [
         <div style="margin-top:42px">
           <GeoUpgradeBlock
             lang={lang}
-            directAnswer="Sourcing Ally offers two transparent pricing structures: a minimum 5% sourcing fee when ordering through Sourcing Ally (covering supplier sourcing, sample coordination, factory checks, quality control, and packaging), or $150 per day for independent factory visits when you place orders directly with your supplier."
+            directAnswer={feesGeo.directAnswer}
             editorialImage={{
               src: '/images/journal/purchase-order-editorial.webp',
-              alt: 'Sourcing Ally quote comparison, purchase order scope, and quality-control documentation',
-              caption: 'Fee scope and deliverables are agreed in writing against your product brief before work begins.',
+              alt: feesGeo.imgAlt,
+              caption: feesGeo.imgCaption,
             }}
             journalLinks={[
-              { label: 'China Sourcing Agent Fees Explained', href: '/en/guides/china-sourcing-agent-fees/' },
+              { label: 'China Sourcing Agent Fees Explained', href: `/${lang}/guides/china-sourcing-agent-fees/` },
               { label: 'Alibaba vs. Sourcing Agent: Which Gets Better Terms?', href: '/en/blog/alibaba-vs-sourcing-agent-which-gets-you-better-prices/' },
               { label: '10 Red Flags When Choosing a Sourcing Agent', href: '/en/blog/10-red-flags-when-choosing-a-sourcing-agent/' },
             ]}
-            showEnglishContent={lang === 'en'}
+            showEnglishContent={true}
           />
         </div>
       </div>

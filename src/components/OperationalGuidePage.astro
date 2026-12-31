@@ -4,6 +4,7 @@ import GeoUpgradeBlock from './GeoUpgradeBlock.astro';
 import { operationalGuides, type OperationalGuideLanguage } from '../data/operational-guides';
 import { decisionUpgrades } from '../data/decisionSuiteUpgrades';
 import { sequenceLabel } from '../data/static-chrome';
+import { cleanLocalizedDeep } from '../lib/cleanTranslation';
 import blogRouteMap from '../data/blog-route-map.json';
 
 type PageKey = keyof typeof operationalGuides.en;
@@ -14,7 +15,8 @@ interface Props {
 }
 
 const { lang, pageKey, sequence } = Astro.props;
-const copy = operationalGuides[lang][pageKey];
+const rawCopy = operationalGuides[lang][pageKey];
+const copy = cleanLocalizedDeep(lang === 'pt' && pageKey === 'chinaBusinessTravel' ? { ...rawCopy, metaTitle: 'Viagens de Negócios à China e Planejamento de Visitas a Fábricas | Sourcing Ally' } : rawCopy, lang);
 const blogRoutesByLocale = blogRouteMap as Record<string, string[]>;
 const englishGuideLabels: Record<string, string> = { en: 'English article', es: 'Artículo en inglés', pt: 'Artigo em inglês', ru: 'Статья на английском', tr: 'İngilizce makale', fr: 'Article en anglais', ja: '英語の記事', de: 'Artikel auf Englisch', ar: 'مقالة باللغة الإنجليزية', id: 'Artikel berbahasa Inggris', it: 'Articolo in inglese' };
 const isEnglishGuide = (href: string) => href.startsWith('/blog/') && !blogRoutesByLocale[lang]?.includes(href);
@@ -120,7 +122,7 @@ const operationalJsonLd = [
 
   <section class="decision-section decision-section-soft">
     <div class="container">
-      <div class="decision-heading"><p class="eyebrow">05 / CONTINUE</p><h2>{copy.routesTitle}</h2></div>
+      <div class="decision-heading"><p class="eyebrow">{sequenceLabel(lang, '05', 'CONTINUE')}</p><h2>{copy.routesTitle}</h2></div>
       <div class="decision-routes-grid">
         {copy.routes.map((route) => <a href={localized(route.href)} hreflang={isEnglishGuide(route.href) ? 'en' : undefined}><span>↗</span><h3>{route.title}</h3><p>{route.text}</p><b>{route.label}</b>{isEnglishGuide(route.href) && <small lang={lang}>{englishGuideLabels[lang] ?? 'English article'}</small>}</a>)}
       </div>

@@ -1,3 +1,4 @@
+import { cleanLocalizedDeep } from '../lib/cleanTranslation';
 import { legalLocales } from './legal-locales';
 import generatedLegalTranslations from './generatedLegalTranslations.json';
 
@@ -17,5 +18,5 @@ function localizeValue<T>(value: T, dictionary?: Dictionary): T {
 
 export function legalCopy(lang: string, policy: LegalPolicy) {
   const existing = legalLocales[lang as keyof typeof legalLocales]?.[policy];
-  return existing ?? localizeValue(legalLocales.en[policy], generated[lang]);
+  return cleanLocalizedDeep(existing ?? localizeValue(legalLocales.en[policy], generated[lang]), lang);
 }

@@ -6,6 +6,7 @@ import { knowledgeEnrichments } from '../../../data/knowledgeEnrichments';
 import { knowledgeLibraryLocales } from '../../../data/knowledge-library-locales';
 import generatedKnowledgeLibraryTranslations from '../../../data/generatedKnowledgeLibraryTranslations.json';
 import { knowledgeSectionUiLocales } from '../../../data/knowledgeSectionUiLocales';
+import { cleanLocalizedDeep } from '../../../lib/cleanTranslation';
 
 const sectionMap = { services, products, cities, guides };
 export function getStaticPaths() {
@@ -32,7 +33,7 @@ const localizeGeneratedPage = <T extends typeof sourcePage>(source: T, dictionar
   sections: source.sections.map((item) => ({ heading: dictionary[item.heading] ?? item.heading, body: dictionary[item.body] ?? item.body })),
   questions: source.questions.map((question) => dictionary[question] ?? question),
 });
-const page = localizedPage ? {...sourcePage, ...localizedPage, related: sourcePage.related} : localizeGeneratedPage(sourcePage, generatedKnowledge[lang]);
+const page = cleanLocalizedDeep(localizedPage ? {...sourcePage, ...localizedPage, related: sourcePage.related} : localizeGeneratedPage(sourcePage, generatedKnowledge[lang]), lang);
 const ui = knowledgeSectionUiLocales[lang] ?? knowledgeSectionUiLocales.en;
 const localHref = (href: string) => href.replace(/^\/en(?=\/|$)/, `/${lang}`);
 const sectionLabel = ui.sectionLabels[secKey];
