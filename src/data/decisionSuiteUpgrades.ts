@@ -1,3 +1,15 @@
+import geoEn from './geoUpgrades/en.json';
+import geoEs from './geoUpgrades/es.json';
+import geoPt from './geoUpgrades/pt.json';
+import geoRu from './geoUpgrades/ru.json';
+import geoTr from './geoUpgrades/tr.json';
+import geoFr from './geoUpgrades/fr.json';
+import geoJa from './geoUpgrades/ja.json';
+import geoDe from './geoUpgrades/de.json';
+import geoAr from './geoUpgrades/ar.json';
+import geoId from './geoUpgrades/id.json';
+import geoIt from './geoUpgrades/it.json';
+
 export type UpgradeTable = {
   heading: string;
   columns: [string, string, string];
@@ -583,3 +595,38 @@ export const howWeWorkTable: UpgradeTable = {
     ['05 · Export handover', 'Forwarder contact & destination Incoterm', 'Verified carton count, packing list & dispatch record'],
   ],
 };
+
+type LocalizedSuiteBundle = {
+  decisionUpgrades: Record<string, PageUpgradeBlock>;
+  pathUpgrades: Record<string, PageUpgradeBlock>;
+  howWeWork: {
+    table: UpgradeTable;
+    editorialImage: { src: string; alt: string; caption: string };
+  };
+};
+
+const localizedBundles = {
+  en: geoEn,
+  es: geoEs,
+  pt: geoPt,
+  ru: geoRu,
+  tr: geoTr,
+  fr: geoFr,
+  ja: geoJa,
+  de: geoDe,
+  ar: geoAr,
+  id: geoId,
+  it: geoIt,
+} as Record<string, LocalizedSuiteBundle>;
+
+export function getDecisionUpgrade(key: string, lang = 'en'): PageUpgradeBlock | undefined {
+  return localizedBundles[lang]?.decisionUpgrades?.[key] ?? decisionUpgrades[key];
+}
+
+export function getPathUpgrade(slug: string, lang = 'en'): PageUpgradeBlock | undefined {
+  return localizedBundles[lang]?.pathUpgrades?.[slug] ?? pathUpgrades[slug];
+}
+
+export function getHowWeWorkGeo(lang = 'en'): LocalizedSuiteBundle['howWeWork'] {
+  return localizedBundles[lang]?.howWeWork ?? localizedBundles.en.howWeWork;
+}
