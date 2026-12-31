@@ -5,6 +5,7 @@ import { allQuestions, questionGroups } from '../../../data/questions';
 import { questionCategoryJournals } from '../../../data/decisionSuiteUpgrades';
 import { questionLocales } from '../../../data/questions-locales';
 import generatedQuestionTemplateTranslations from '../../../data/generatedQuestionTemplateTranslations.json';
+import { cleanLocalizedDeep } from '../../../lib/cleanTranslation';
 export function getStaticPaths(){return ['en','es','pt','ru','tr','fr','ja','de','ar','id','it'].flatMap(lang=>allQuestions.map(question=>({params:{lang,slug:question.slug},props:{lang,slug:question.slug}})))}
 const {slug,lang}=Astro.props;
 const isSource=lang==='en';
@@ -14,7 +15,7 @@ const sourceGroup=questionGroups.find(group=>group.questions.some(item=>item.slu
 const localizedGroups=lang==='en' ? questionGroups : (questionLocales[lang as keyof typeof questionLocales]?.groups ?? questionGroups);
 const localizedGroup=localizedGroups.find(group=>group.questions.some(item=>item.slug===slug));
 const localQuestion=localizedGroup?.questions.find(item=>item.slug===slug);
-const question={...sourceQuestion,...localQuestion,related:sourceQuestion.related.map((related,index)=>({...related,label:localQuestion?.relatedLabels?.[index] ?? related.label}))};
+const question=cleanLocalizedDeep({...sourceQuestion,...localQuestion,related:sourceQuestion.related.map((related,index)=>({...related,label:localQuestion?.relatedLabels?.[index] ?? related.label}))}, lang);
 const siblings=(sourceGroup?.questions.filter(item=>item.slug!==slug).slice(0,2) ?? []).map(sourceSibling=>{const localSibling=localizedGroup?.questions.find(item=>item.slug===sourceSibling.slug); return {...sourceSibling,...localSibling,related:sourceSibling.related.map((related,index)=>({...related,label:localSibling?.relatedLabels?.[index] ?? related.label}))};});
 const copy={
  en:{title:'Sourcing Questions',back:'← Sourcing Questions',direct:'Short answer',index:'Read the context. Check the limits. Take the next practical step.',onPage:'On this page',context:'Context',limits:'What changes the answer',next:'Next steps',related:'Related questions',reviewed:'Last reviewed: 13 August 2026',contextTitle:'What this means in a real sourcing project.',limitsTitle:'Do not treat a general answer as a project decision.',limitsCopy:'The right approach can change with the product, quantity, materials, supplier, destination market, commercial terms, timing, and information already available. Use the answer to form a better brief, then confirm the details that apply to the actual order.',nextLabel:'A useful next step',nextTitle:'Move from a question to a written decision.',steps:[['Write the facts you already know.','Product, quantity, destination, timing, and the decision you need to make.'],['Record the detail that is uncertain.','For example, supplier capability, sample quality, packaging, travel plan, or inspection scope.'],['Open the related guide before you contact anyone.','It will help you ask a more specific question and compare answers consistently.']],note:'Important note',disclaimer:'This page is general education. It is not legal, customs, tax, testing, safety, engineering, or other professional advice for a real shipment or product. Review the',disclaimerLink:'Sourcing Ally Disclaimer',continue:'Continue learning',relatedTitle:'Related questions and guides.',relatedCopy:'Use the next page to make the current answer more useful for your product and project.',guide:'Related guide',question:'Related question'},
@@ -32,7 +33,7 @@ const localizeTemplateValue = (value: unknown, dictionary?: Record<string, strin
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, localizeTemplateValue(entry, dictionary)]));
   return value;
 };
-const content = lang === 'fr' ? fr : (copy[lang as keyof typeof copy] || localizeTemplateValue(copy.en, generatedQuestionTemplate[lang]) || copy.en);
+const content = cleanLocalizedDeep(lang === 'fr' ? fr : (copy[lang as keyof typeof copy] || localizeTemplateValue(copy.en, generatedQuestionTemplate[lang]) || copy.en), lang);
 const answerBadge = lang === 'ja' ? 'SA / 回答' : lang === 'de' ? 'SA / ANTWORT' : lang === 'ar' ? 'SA / إجابة' : lang === 'id' ? 'SA / JAWABAN' : lang === 'it' ? 'SA / RISPOSTA' : lang === 'ru' ? 'SA / ОТВЕТ' : lang === 'es' ? 'SA / RESPUESTA' : lang === 'pt' ? 'SA / RESPOSTA' : lang === 'tr' ? 'SA / YANIT' : lang === 'fr' ? 'SA / RÉPONSE' : 'SA / ANSWER';
 const faqJson = { '@context':'https://schema.org', '@type':'FAQPage', mainEntity:[{'@type':'Question',name:question.question,acceptedAnswer:{'@type':'Answer',text:`${question.shortAnswer} ${question.answer}`}}] };
 const breadcrumbJson = {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Sourcing Ally',item:`https://sourcingally.com/${lang}/`},{'@type':'ListItem',position:2,name:content.title,item:`https://sourcingally.com/${lang}/questions/`},{'@type':'ListItem',position:3,name:question.question,item:`https://sourcingally.com/${lang}/questions/${question.slug}/`} ]};
