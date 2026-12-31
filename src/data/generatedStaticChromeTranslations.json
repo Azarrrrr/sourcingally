@@ -4,69 +4,79 @@
     "EVIDENCE PATH": "RUTA DE EVIDENCIA",
     "BOUNDARIES": "LÍMITES",
     "PREPARE": "PREPARAR",
-    "PREPARE THE HANDOVER": "PREPARAR LA ENTREGA"
+    "PREPARE THE HANDOVER": "PREPARAR LA ENTREGA",
+    "CONTINUE": "CONTINUAR"
   },
   "ru": {
     "WHEN IT HELPS": "КОГДА ЭТО ПОМОГАЕТ",
     "EVIDENCE PATH": "ПУТЬ ДОКАЗАТЕЛЬСТВ",
     "BOUNDARIES": "ГРАНИЦЫ",
     "PREPARE": "ПОДГОТОВЬТЕ",
-    "PREPARE THE HANDOVER": "ПОДГОТОВЬТЕ ПЕРЕДАЧУ"
+    "PREPARE THE HANDOVER": "ПОДГОТОВЬТЕ ПЕРЕДАЧУ",
+    "CONTINUE": "ПРОДОЛЖИТЬ"
   },
   "ja": {
     "WHEN IT HELPS": "役に立つとき",
     "EVIDENCE PATH": "証拠のパス",
     "BOUNDARIES": "境界線",
     "PREPARE": "準備する",
-    "PREPARE THE HANDOVER": "引き継ぎの準備をする"
+    "PREPARE THE HANDOVER": "引き継ぎの準備をする",
+    "CONTINUE": "次のステップ"
   },
   "de": {
     "WHEN IT HELPS": "WENN ES HILFT",
     "EVIDENCE PATH": "BEWEISWEG",
     "BOUNDARIES": "GRENZEN",
     "PREPARE": "VORBEREITEN",
-    "PREPARE THE HANDOVER": "Bereiten Sie die Übergabe vor"
+    "PREPARE THE HANDOVER": "Bereiten Sie die Übergabe vor",
+    "CONTINUE": "WEITER"
   },
   "pt": {
     "WHEN IT HELPS": "QUANDO AJUDA",
     "EVIDENCE PATH": "CAMINHO DE EVIDÊNCIA",
     "BOUNDARIES": "LIMITES",
     "PREPARE": "PREPARAR",
-    "PREPARE THE HANDOVER": "PREPARAR A ENTREGA"
+    "PREPARE THE HANDOVER": "PREPARAR A ENTREGA",
+    "CONTINUE": "CONTINUAR"
   },
   "fr": {
     "WHEN IT HELPS": "QUAND ÇA AIDE",
     "EVIDENCE PATH": "CHEMIN DE PREUVE",
     "BOUNDARIES": "LIMITES",
     "PREPARE": "PRÉPARER",
-    "PREPARE THE HANDOVER": "PRÉPARER LA TRANSMISSION"
+    "PREPARE THE HANDOVER": "PRÉPARER LA TRANSMISSION",
+    "CONTINUE": "CONTINUER"
   },
   "ar": {
     "WHEN IT HELPS": "عندما يساعد",
     "EVIDENCE PATH": "مسار الأدلة",
     "BOUNDARIES": "الحدود",
     "PREPARE": "الاستعداد",
-    "PREPARE THE HANDOVER": "تحضير التسليم"
+    "PREPARE THE HANDOVER": "تحضير التسليم",
+    "CONTINUE": "متابعة"
   },
   "id": {
     "WHEN IT HELPS": "KETIKA MEMBANTU",
     "EVIDENCE PATH": "JALUR BUKTI",
     "BOUNDARIES": "BATAS",
     "PREPARE": "PERSIAPKAN",
-    "PREPARE THE HANDOVER": "PERSIAPKAN PENYERAHANNYA"
+    "PREPARE THE HANDOVER": "PERSIAPKAN PENYERAHANNYA",
+    "CONTINUE": "LANJUTKAN"
   },
   "tr": {
     "WHEN IT HELPS": "NE ZAMAN YARDIMCI OLUR",
     "EVIDENCE PATH": "KANIT YOLU",
     "BOUNDARIES": "SINIRLAR",
     "PREPARE": "HAZIRLAN",
-    "PREPARE THE HANDOVER": "DEVRİMİ HAZIRLAYIN"
+    "PREPARE THE HANDOVER": "TESLİMATA HAZIRLANIN",
+    "CONTINUE": "DEVAM ET"
   },
   "it": {
     "WHEN IT HELPS": "QUANDO AIUTA",
     "EVIDENCE PATH": "PERCORSO DI EVIDENZA",
     "BOUNDARIES": "CONFINI",
     "PREPARE": "PREPARARE",
-    "PREPARE THE HANDOVER": "PREPARARE LA CONSEGNA"
+    "PREPARE THE HANDOVER": "PREPARARE LA CONSEGNA",
+    "CONTINUE": "CONTINUA"
   }
 }
