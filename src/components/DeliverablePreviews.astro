@@ -1,0 +1,439 @@
+---
+import { deliverablePreviewsLocales } from '../data/deliverablePreviews';
+
+interface Props {
+  lang: string;
+  id?: string;
+}
+
+const { lang, id = 'deliverables' } = Astro.props;
+const d = deliverablePreviewsLocales[lang] ?? deliverablePreviewsLocales.en;
+---
+<section class="deliverables-section section-pad" id={id} aria-labelledby={`${id}-heading`}>
+  <div class="container">
+    <div class="deliverables-head">
+      <div>
+        <div class="deliverables-badge-row">
+          <p class="eyebrow">{d.eyebrow}</p>
+          <span class="deliverables-format-badge">{d.badge}</span>
+        </div>
+        <h2 id={`${id}-heading`}>{d.title}</h2>
+      </div>
+      <div class="deliverables-intro-col">
+        <p>{d.intro}</p>
+        <p class="deliverables-disclaimer">{d.disclaimer}</p>
+      </div>
+    </div>
+
+    <nav class="deliverables-jump-bar" aria-label={d.eyebrow}>
+      {d.tabs.map((tab, idx) => (
+        <a class="deliverables-jump-pill" href={`#${id}-${tab.id}`}>
+          <span>{tab.number}</span>
+          <div>
+            <strong>{tab.label}</strong>
+            <small>{tab.sublabel}</small>
+          </div>
+          <i aria-hidden="true">↓</i>
+        </a>
+      ))}
+    </nav>
+
+    <div class="deliverables-stack">
+      <article class="deliverable-card" id={`${id}-matrix`}>
+        <header class="deliverable-card-head">
+          <div>
+            <h3>{d.matrix.heading}</h3>
+            <p>{d.matrix.scopeNote}</p>
+          </div>
+          <span class="deliverable-tag">5%+</span>
+        </header>
+        <div class="deliverable-table-wrap">
+          <table class="deliverable-table deliverable-table-4col">
+            <thead>
+              <tr>
+                {d.matrix.columns.map((col, idx) => (
+                  <th scope="col" class:list={[idx === 1 && 'col-highlight', idx === 3 && 'col-warn']}>{col}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {d.matrix.rows.map((row) => (
+                <tr>
+                  <th scope="row">{row[0]}</th>
+                  <td>{row[1]}</td>
+                  <td>{row[2]}</td>
+                  <td class="cell-warn">{row[3]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <footer class="deliverable-card-foot">
+          <p>{d.matrix.footerNote}</p>
+        </footer>
+      </article>
+
+      <article class="deliverable-card" id={`${id}-audit`}>
+        <header class="deliverable-card-head">
+          <div>
+            <h3>{d.audit.heading}</h3>
+            <p>{d.audit.scopeNote}</p>
+          </div>
+          <span class="deliverable-tag" dir="ltr">$150 / day · 5%+</span>
+        </header>
+        <div class="deliverable-table-wrap">
+          <table class="deliverable-table deliverable-table-3col">
+            <thead>
+              <tr>
+                {d.audit.columns.map((col, idx) => (
+                  <th scope="col" class:list={[idx === 2 && 'col-highlight']}>{col}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {d.audit.rows.map((row) => (
+                <tr>
+                  <th scope="row">{row[0]}</th>
+                  <td>{row[1]}</td>
+                  <td class="cell-status">{row[2]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <footer class="deliverable-card-foot">
+          <p>{d.audit.footerNote}</p>
+        </footer>
+      </article>
+
+      <article class="deliverable-card" id={`${id}-qc`}>
+        <header class="deliverable-card-head">
+          <div>
+            <h3>{d.qc.heading}</h3>
+            <p>{d.qc.scopeNote}</p>
+          </div>
+          <span class="deliverable-tag" dir="ltr">AQL 2.5</span>
+        </header>
+        <div class="deliverable-table-wrap">
+          <table class="deliverable-table deliverable-table-3col">
+            <thead>
+              <tr>
+                {d.qc.columns.map((col, idx) => (
+                  <th scope="col" class:list={[idx === 2 && 'col-highlight']}>{col}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {d.qc.rows.map((row) => (
+                <tr>
+                  <th scope="row">{row[0]}</th>
+                  <td>{row[1]}</td>
+                  <td class="cell-status">{row[2]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <footer class="deliverable-card-foot">
+          <p>{d.qc.footerNote}</p>
+        </footer>
+      </article>
+    </div>
+
+    <div class="deliverables-cta-bar">
+      <div>
+        <h3>{d.ctaTitle}</h3>
+        <p>{d.ctaCopy}</p>
+      </div>
+      <div class="deliverables-cta-actions">
+        <a class="button" href={`/${lang}/start-project/`}>{d.ctaBrief} <span>↗</span></a>
+        <a class="deliverables-alt-btn" href="https://wa.me/8619002009100" target="_blank" rel="noreferrer">{d.ctaWhatsapp} ↗</a>
+        <a class="deliverables-alt-btn" href="mailto:captain@sourcingally.com">{d.ctaEmail}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .deliverables-section {
+    background: #f4f8ff;
+    border-top: 1px solid #d8e0ec;
+    border-bottom: 1px solid #d8e0ec;
+  }
+  .deliverables-head {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 40px;
+    align-items: end;
+    margin-bottom: 28px;
+  }
+  .deliverables-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .deliverables-badge-row .eyebrow {
+    margin: 0;
+  }
+  .deliverables-format-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    background: #fff8db;
+    border: 1px solid #e7cf75;
+    color: #5b4300;
+    font-size: 0.65rem;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .deliverables-head h2 {
+    margin: 0;
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    color: #0d2b50;
+  }
+  .deliverables-intro-col p {
+    margin: 0;
+    color: #405069;
+    font-size: 0.97rem;
+    line-height: 1.7;
+  }
+  .deliverables-disclaimer {
+    margin-top: 10px !important;
+    padding: 10px 14px;
+    background: #fff;
+    border: 1px solid #d8e0ec;
+    border-inline-start: 4px solid #f7c948;
+    font-size: 0.82rem !important;
+    color: #4b5d74 !important;
+  }
+  .deliverables-jump-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .deliverables-jump-pill {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    background: #fff;
+    border: 1px solid #d8e0ec;
+    border-top: 3px solid #2867d9;
+    text-decoration: none;
+    color: #0d2b50;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .deliverables-jump-pill:hover {
+    transform: translateY(-3px);
+    border-color: #0d2b50;
+    box-shadow: 6px 8px 0 rgba(40, 103, 217, 0.1);
+  }
+  .deliverables-jump-pill span {
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: #2867d9;
+    flex: none;
+  }
+  .deliverables-jump-pill div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .deliverables-jump-pill strong {
+    font-size: 0.94rem;
+    line-height: 1.25;
+  }
+  .deliverables-jump-pill small {
+    font-size: 0.76rem;
+    color: #52647a;
+    line-height: 1.35;
+  }
+  .deliverables-jump-pill i {
+    margin-inline-start: auto;
+    font-style: normal;
+    color: #2867d9;
+    font-weight: 800;
+    flex: none;
+  }
+  .deliverables-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .deliverable-card {
+    background: #fff;
+    border: 1px solid #d8e0ec;
+    box-shadow: 10px 10px 0 rgba(13, 43, 80, 0.06);
+  }
+  .deliverable-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    background: #0d2b50;
+    color: #fff;
+  }
+  .deliverable-card-head h3 {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+    line-height: 1.25;
+    color: #fff;
+  }
+  .deliverable-card-head p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #c9d9ee;
+    line-height: 1.5;
+  }
+  .deliverable-tag {
+    flex: none;
+    padding: 5px 10px;
+    background: rgba(247, 201, 72, 0.16);
+    border: 1px solid #f7c948;
+    color: #f7c948;
+    font-size: 0.74rem;
+    font-weight: 850;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .deliverable-table-wrap {
+    overflow-x: auto;
+  }
+  .deliverable-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 660px;
+  }
+  .deliverable-table th,
+  .deliverable-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid #e4ebf4;
+    text-align: start;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    vertical-align: top;
+  }
+  .deliverable-table thead th {
+    background: #f1f6fd;
+    color: #0d2b50;
+    font-size: 0.76rem;
+    font-weight: 850;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 2px solid #d4e0ef;
+  }
+  .deliverable-table thead th.col-highlight {
+    background: #e7f0ff;
+    color: #1649a8;
+  }
+  .deliverable-table thead th.col-warn {
+    background: #fff3f0;
+    color: #8f2c1a;
+  }
+  .deliverable-table tbody th {
+    background: #fafcff;
+    color: #0d2b50;
+    font-weight: 750;
+    width: 22%;
+  }
+  .deliverable-table-3col tbody th {
+    width: 24%;
+  }
+  .deliverable-table tbody td {
+    color: #394c66;
+  }
+  .deliverable-table tbody td.cell-warn {
+    color: #7e2e20;
+    background: #fffaf8;
+  }
+  .deliverable-table tbody td.cell-status {
+    color: #0d2b50;
+    font-weight: 650;
+    background: #f9fcff;
+  }
+  .deliverable-card-foot {
+    padding: 14px 22px;
+    background: #fbfcfe;
+    border-top: 1px solid #e4ebf4;
+  }
+  .deliverable-card-foot p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #405069;
+    font-weight: 550;
+  }
+  .deliverables-cta-bar {
+    margin-top: 30px;
+    padding: 26px 28px;
+    background: #0d2b50;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+    box-shadow: 12px 12px 0 rgba(247, 201, 72, 0.72);
+  }
+  .deliverables-cta-bar h3 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    line-height: 1.2;
+    color: #fff;
+  }
+  .deliverables-cta-bar p {
+    margin: 0;
+    color: #cbd8e8;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    max-width: 580px;
+  }
+  .deliverables-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .deliverables-alt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+  .deliverables-alt-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: #f7c948;
+  }
+  @media (max-width: 900px) {
+    .deliverables-head,
+    .deliverables-jump-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 600px) {
+    .deliverable-card-head,
+    .deliverables-cta-bar {
+      padding: 18px;
+    }
+    .deliverables-cta-actions .button,
+    .deliverables-alt-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

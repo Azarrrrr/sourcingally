@@ -332,3 +332,26 @@
 [dir='rtl'] .section-heading-clean > p {
   justify-self: start;
 }
+[dir='rtl'] .command-title-row > div:first-child {
+  text-align: start;
+}
+[dir='rtl'] .quote-direct-actions,
+[dir='rtl'] .compare-actions {
+  justify-content: flex-start;
+}
+[dir='rtl'] .deliverable-table th,
+[dir='rtl'] .deliverable-table td {
+  text-align: right;
+}
+[dir='rtl'] .deliverable-card-foot {
+  text-align: start;
+}
+@media (max-width: 630px) {
+  [dir='rtl'] .command-founder {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+  [dir='rtl'] .console-paths a {
+    border-inline-end: 0;
+  }
+}
