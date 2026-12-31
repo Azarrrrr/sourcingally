@@ -10,6 +10,10 @@ const allLocaleRoutes = languages.flatMap((lang) => [
   `/${lang}/`,
   `/${lang}/paths/`,
   `/${lang}/questions/`,
+  `/${lang}/services/`,
+  `/${lang}/products/`,
+  `/${lang}/cities/`,
+  `/${lang}/guides/`,
   `/${lang}/china-route/`,
   `/${lang}/supplier-verification/`,
   `/${lang}/product-samples/`,
@@ -19,7 +23,6 @@ const allLocaleRoutes = languages.flatMap((lang) => [
   `/${lang}/china-business-travel/`,
   `/${lang}/how-we-work/`,
   `/${lang}/fees-and-scope/`,
-  `/${lang}/blog/`,
   `/${lang}/start-project/`,
   `/${lang}/service-matcher/`,
   `/${lang}/privacy/`,
@@ -28,18 +31,11 @@ const allLocaleRoutes = languages.flatMap((lang) => [
   `/${lang}/editorial-policy/`,
   ...buyerPaths.map((item) => `/${lang}/paths/${item.slug}/`),
   ...allQuestions.map((item) => `/${lang}/questions/${item.slug}/`),
+  ...services.map((item) => `/${lang}/services/${item.slug}/`),
+  ...products.map((item) => `/${lang}/products/${item.slug}/`),
+  ...cities.map((item) => `/${lang}/cities/${item.slug}/`),
+  ...guides.map((item) => `/${lang}/guides/${item.slug}/`),
 ]);
-
-const englishKnowledgeUrls = [
-  '/en/services/',
-  '/en/products/',
-  '/en/cities/',
-  '/en/guides/',
-  ...services.map((item) => `/en/services/${item.slug}/`),
-  ...products.map((item) => `/en/products/${item.slug}/`),
-  ...cities.map((item) => `/en/cities/${item.slug}/`),
-  ...guides.map((item) => `/en/guides/${item.slug}/`),
-];
 
 const xmlEscape = (value: string) => value.replace(/[<>&'"]/g, (character) => ({
   '<': '&lt;',
@@ -57,20 +53,33 @@ function toIsoDate(value?: string): string | undefined {
 }
 
 export async function GET() {
-  const staticEntries = [...new Set([...allLocaleRoutes, ...englishKnowledgeUrls])].sort().map((url) => ({
-    loc: `${base}${url}`,
-    lastmod: undefined as string | undefined,
-  }));
+  const articlesByLang = await Promise.all(
+    languages.map(async (lang) => ({
+      lang,
+      articles: await listSanityArticles(lang),
+    })),
+  );
 
-  const articleEntries = (await Promise.all(languages.map(async (lang) => {
-    const articles = await listSanityArticles(lang);
-    return articles
+  // Include /{lang}/blog/ archive pages ONLY for languages that have published Sanity articles
+  const activeBlogArchiveRoutes = articlesByLang
+    .filter(({ articles }) => articles.length > 0)
+    .map(({ lang }) => `/${lang}/blog/`);
+
+  const staticEntries = [...new Set([...allLocaleRoutes, ...activeBlogArchiveRoutes])]
+    .sort()
+    .map((url) => ({
+      loc: `${base}${url}`,
+      lastmod: undefined as string | undefined,
+    }));
+
+  const articleEntries = articlesByLang.flatMap(({ lang, articles }) =>
+    articles
       .filter((article) => typeof article.slug === 'string' && article.slug.length > 0)
       .map((article) => ({
         loc: `${base}/${lang}/blog/${article.slug}/`,
         lastmod: toIsoDate(article._updatedAt ?? article.publishedAt),
-      }));
-  }))).flat();
+      })),
+  );
 
   const deduped = new Map<string, string | undefined>();
   for (const entry of staticEntries) deduped.set(entry.loc, entry.lastmod);

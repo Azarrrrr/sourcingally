@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import GeoUpgradeBlock from '../../components/GeoUpgradeBlock.astro';
+import DeliverablePreviews from '../../components/DeliverablePreviews.astro';
 import FoundationRouteFallback from '../../components/FoundationRouteFallback.astro';
 import { foundationPages, type FoundationLanguage } from '../../data/foundation-pages';
 import { howWeWorkTable } from '../../data/decisionSuiteUpgrades';
@@ -76,6 +77,8 @@ const howJsonLd = [
         />
       </div>
     </section>
+
+    <DeliverablePreviews lang={lang} id="deliverables" />
 
     <section class="foundation-section foundation-section-dark">
       <div class="container">
