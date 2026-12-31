@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampMetaDescription, extractFaqs, parseMarkdownBlocks } from './markdownBlocks.ts';
+import {
+  clampMetaDescription,
+  clampMetaTitle,
+  extractFaqs,
+  parseMarkdownBlocks,
+} from './markdownBlocks.ts';
 
 test('parseMarkdownBlocks strips duplicate leading H1, duplicate description paragraph, and parses H2/H3/lists/tables/links', () => {
   const md = [
@@ -51,4 +56,29 @@ test('clampMetaDescription trims on word boundaries cleanly', () => {
   const out = clampMetaDescription(long, 158);
   assert.ok(out.length <= 158);
   assert.ok(out.endsWith('.'));
+});
+
+test('clampMetaTitle leaves <= 56 char titles intact and clamps longer titles cleanly', () => {
+  const short = 'How to Verify a Chinese Factory Before Paying a Deposit';
+  assert.equal(short.length, 55);
+  assert.equal(clampMetaTitle(short, 56), short);
+
+  const exact = 'How to Verify a Chinese Factory Before Paying a Deposits';
+  assert.equal(exact.length, 56);
+  assert.equal(clampMetaTitle(exact, 56), exact);
+
+  const long = "CPSIA and Children's Products: US Requirements When Sourcing from China";
+  const clamped = clampMetaTitle(long, 56);
+  assert.ok(clamped.length <= 56);
+  assert.equal(clamped, "CPSIA and Children's Products: US Requirements When");
+
+  const withParens = 'Ningbo: Port City Sourcing Guide (Stationery, Small Appliances & More)';
+  const clampedParens = clampMetaTitle(withParens, 56);
+  assert.ok(clampedParens.length <= 56);
+  assert.equal(clampedParens, 'Ningbo: Port City Sourcing Guide');
+
+  const japanese = '中国の工場訪問チェックリストとサンプル確認で失敗を防ぐための実務的な完全ガイドおよび交渉の手順まとめ詳細解説追加テキスト';
+  assert.ok(japanese.length > 56);
+  const clampedJa = clampMetaTitle(japanese, 56);
+  assert.equal(clampedJa.length, 56);
 });

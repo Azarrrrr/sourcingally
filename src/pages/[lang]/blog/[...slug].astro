@@ -1,7 +1,12 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import InlineRuns from '../../../components/InlineRuns.astro';
-import { extractFaqs, parseMarkdownBlocks } from '../../../lib/markdownBlocks';
+import {
+  clampMetaDescription,
+  clampMetaTitle,
+  extractFaqs,
+  parseMarkdownBlocks,
+} from '../../../lib/markdownBlocks';
 import {
   classifyJournalTopic,
   getRecommendedResources,
@@ -384,10 +389,12 @@ const articleJsonLd = [
       }]
     : []),
 ];
+const metaTitle = `${clampMetaTitle(article.title, 56)} | Sourcing Ally`;
+const metaDescription = clampMetaDescription(article.description, 158);
 ---
 <Layout
-  title={`${article.title} | Sourcing Ally`}
-  description={article.description}
+  title={metaTitle}
+  description={metaDescription}
   lang={lang}
   ogType="article"
   publishedTime={article.publishedAt}

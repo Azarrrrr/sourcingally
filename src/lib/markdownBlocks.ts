@@ -182,6 +182,27 @@ export function clampMetaDescription(value: string, maxLength = 158): string {
   return `${trimmed.replace(/[,:;.\-\s]+$/, '')}.`;
 }
 
+export function clampMetaTitle(value: string, maxLength = 56): string {
+  const clean = (value ?? '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const sliced = clean.slice(0, maxLength);
+  const endsAtWordBoundary = /\s/.test(clean[maxLength] ?? '');
+  const lastSpace = sliced.lastIndexOf(' ');
+  let trimmed =
+    !endsAtWordBoundary && lastSpace > Math.floor(maxLength * 0.65)
+      ? sliced.slice(0, lastSpace)
+      : sliced;
+  const openParens = (trimmed.match(/\(/g) ?? []).length;
+  const closeParens = (trimmed.match(/\)/g) ?? []).length;
+  if (openParens > closeParens) {
+    const lastOpen = trimmed.lastIndexOf('(');
+    if (lastOpen > Math.floor(maxLength * 0.4)) {
+      trimmed = trimmed.slice(0, lastOpen);
+    }
+  }
+  return trimmed.replace(/[,:;.\-\s–—|/]+$/, '');
+}
+
 export function extractFaqs(blocks: MarkdownBlock[]): { question: string; answer: string }[] {
   const faqs: { question: string; answer: string }[] = [];
   let inFaq = false;
