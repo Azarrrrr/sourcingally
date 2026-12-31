@@ -28,6 +28,14 @@
 #sanity-journal .journal-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:auto;padding-top:1.3rem;border-top:1px solid #d8e0ec;color:#2867d9;font-size:.78rem;font-weight:900}
 #sanity-journal .journal-card-bottom small{color:#52647a;font-size:.63rem;font-weight:800;letter-spacing:.08em}
 #sanity-journal .journal-pagination{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:2.4rem;padding-top:1.4rem;border-top:1px solid #d8e0ec;color:#2867d9;font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.journal-visual-guides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.journal-visual-card{display:flex;flex-direction:column;background:#fff;border:1px solid #d8e0ec;text-decoration:none;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.journal-visual-card:hover{transform:translateY(-3px);border-color:#2867d9;box-shadow:6px 6px 0 rgba(247,201,72,.75)}
+.journal-visual-card img{width:100%;height:auto;display:block;border-bottom:1px solid #e4ebf4}
+.journal-visual-card div{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.journal-visual-card span{font-size:.64rem;font-weight:850;letter-spacing:.1em;color:#94301f}
+.journal-visual-card b{font-size:.9rem;line-height:1.35;color:#0d2b50}
+@media(max-width:860px){.journal-visual-guides{grid-template-columns:1fr}}
 #sanity-journal .journal-pagination a{color:#2867d9;text-decoration:none}
 #sanity-journal .journal-pagination .is-disabled{opacity:.35;pointer-events:none}
 #sanity-journal .journal-page-numbers{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}

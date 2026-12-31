@@ -4,8 +4,12 @@ import { legalCopy } from '../../data/legal-localization';
 export function getStaticPaths(){return ['en','es','pt','ru','tr','fr','ja','de','ar','id','it'].map(lang=>({params:{lang},props:{lang}}))}
 const { lang } = Astro.props;
 const c = legalCopy(lang, 'terms');
+const legalJsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: c.title, description: c.description, url: `https://sourcingally.com/${lang}/terms/`, inLanguage: lang, isPartOf: { '@id': 'https://sourcingally.com/#website' } },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Sourcing Ally', item: `https://sourcingally.com/${lang}/` }, { '@type': 'ListItem', position: 2, name: c.heading, item: `https://sourcingally.com/${lang}/terms/` }] },
+];
 ---
-<Layout title={c.title} description={c.description} lang={lang}>
+<Layout title={c.title} description={c.description} lang={lang} jsonLd={legalJsonLd}>
   <section class="legal-hero section-pad"><div class="container legal-wrap"><p class="eyebrow">{c.eyebrow}</p><h1>{c.heading}</h1><p>{c.reviewed}</p></div></section>
   <section class="section-pad section-light"><div class="container legal-body"><p>{c.intro}</p>{c.sections.map((section) => <section><h2>{section.heading}</h2><p>{section.body}</p></section>)}</div></section>
 </Layout>

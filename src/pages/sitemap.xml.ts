@@ -20,16 +20,17 @@ const allLocaleRoutes = languages.flatMap((lang) => [
   `/${lang}/how-we-work/`,
   `/${lang}/fees-and-scope/`,
   `/${lang}/blog/`,
+  `/${lang}/start-project/`,
+  `/${lang}/service-matcher/`,
+  `/${lang}/privacy/`,
+  `/${lang}/terms/`,
+  `/${lang}/disclaimer/`,
+  `/${lang}/editorial-policy/`,
   ...buyerPaths.map((item) => `/${lang}/paths/${item.slug}/`),
   ...allQuestions.map((item) => `/${lang}/questions/${item.slug}/`),
-  ...(lang === 'fr' ? [] : [`/${lang}/start-project/`, `/${lang}/service-matcher/`]),
 ]);
 
 const englishKnowledgeUrls = [
-  '/en/privacy/',
-  '/en/terms/',
-  '/en/disclaimer/',
-  '/en/editorial-policy/',
   '/en/services/',
   '/en/products/',
   '/en/cities/',
