@@ -50,3 +50,16 @@ test("cleanLocalizedString restores Sourcing Ally brand name and Arabic MOQ term
   assert.equal(cleanLocalizedString("Penafian Sumber Sekutu", "id"), "Penafian Sourcing Ally");
   assert.equal(cleanLocalizedString("Alleato di approvvigionamento", "it"), "Sourcing Ally");
 });
+
+test("geoUpgrades/*.json covers all 11 languages and templates render localized GEO blocks", () => {
+  for (const locale of expectedLocales) {
+    const localized = JSON.parse(fs.readFileSync(new URL(`../data/geoUpgrades/${locale}.json`, import.meta.url), "utf8"));
+    assert.ok(localized.decisionUpgrades?.supplierVerification?.directAnswer, `missing decisionUpgrades in ${locale}`);
+    assert.ok(localized.pathUpgrades?.["first-import"]?.directAnswer, `missing pathUpgrades in ${locale}`);
+    assert.ok(localized.howWeWork?.table?.rows?.length >= 5, `missing howWeWork in ${locale}`);
+  }
+  for (const file of ["../components/DecisionSuitePage.astro", "../components/OperationalGuidePage.astro", "../pages/[lang]/paths/[slug].astro", "../pages/[lang]/how-we-work.astro"]) {
+    const tpl = fs.readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(tpl, /showEnglishContent=\{lang === 'en'\}/);
+  }
+});

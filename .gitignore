@@ -28,3 +28,6 @@ public/images/og-sourcingally.png
 
 # generated redirects (built from scripts/sanity_delete_redirects.txt)
 public/_redirects
+
+# generated localized GEO upgrades (built from scripts/geo-chunks/*.b64)
+src/data/geoUpgrades/

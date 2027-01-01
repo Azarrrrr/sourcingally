@@ -7,10 +7,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "prebuild": "node scripts/generate-blog-route-map.mjs && node scripts/generate-og-image.mjs && node scripts/generate-redirects.mjs",
+    "prebuild": "node scripts/generate-blog-route-map.mjs && node scripts/generate-og-image.mjs && node scripts/generate-redirects.mjs && node scripts/generate-geo-upgrades.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test src/lib/*.test.mjs",
+    "test": "node scripts/generate-geo-upgrades.mjs && node --test src/lib/*.test.mjs",
     "astro": "astro"
   },
   "dependencies": {
