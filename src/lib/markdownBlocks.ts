@@ -182,6 +182,38 @@ export function clampMetaDescription(value: string, maxLength = 158): string {
   return `${trimmed.replace(/[,:;.\-\s]+$/, '')}.`;
 }
 
+export function expandMetaDescription(
+  summary: string,
+  fallbackDetail?: string,
+  lang = 'en',
+  minLength = 90,
+  maxLength = 158,
+): string {
+  const cleanSummary = (summary ?? '').replace(/\s+/g, ' ').trim();
+  if (lang === 'ja' || cleanSummary.length >= minLength || !fallbackDetail) {
+    return clampMetaDescription(cleanSummary, maxLength);
+  }
+  const cleanDetail = fallbackDetail.replace(/\s+/g, ' ').trim();
+  if (!cleanDetail || cleanSummary.toLowerCase().includes(cleanDetail.toLowerCase())) {
+    return clampMetaDescription(cleanSummary, maxLength);
+  }
+  const sentences = cleanDetail.split(/(?<=[.!?؟])\s+/).filter(Boolean);
+  let combined = cleanSummary;
+  for (const sentence of sentences) {
+    const candidate = `${combined} ${sentence}`.trim();
+    if (candidate.length <= maxLength) {
+      combined = candidate;
+      if (combined.length >= minLength) break;
+    } else {
+      if (combined.length < minLength) {
+        return clampMetaDescription(candidate, maxLength);
+      }
+      break;
+    }
+  }
+  return clampMetaDescription(combined, maxLength);
+}
+
 export function clampMetaTitle(value: string, maxLength = 56): string {
   const clean = (value ?? '').replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLength) return clean;

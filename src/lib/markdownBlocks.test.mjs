@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   clampMetaDescription,
   clampMetaTitle,
+  expandMetaDescription,
   extractFaqs,
   formatMetaTitle,
   parseMarkdownBlocks,
@@ -93,4 +94,18 @@ test('formatMetaTitle clamps over-long non-blog titles while preserving | Sourci
   assert.ok(formatted.endsWith(' | Sourcing Ally'));
   assert.ok(formatted.length <= 56 + ' | Sourcing Ally'.length);
   assert.ok(!formatted.startsWith('undefined'));
+});
+
+test('expandMetaDescription expands short summaries using localized intro without exceeding 158 chars', () => {
+  const shortSummary = 'Practical communication and follow-up during manufacturing.';
+  const intro = 'Production follow-up connects the approved requirements with what is actually happening at the factory. It helps avoid late surprises.';
+  const expanded = expandMetaDescription(shortSummary, intro, 'en');
+  assert.ok(expanded.length >= 90 && expanded.length <= 158);
+  assert.ok(expanded.startsWith(shortSummary));
+
+  const alreadyLong = 'A practical China sourcing checklist covering supplier verification, sample review, quality control checkpoints, and shipping readiness before you pay a deposit.';
+  assert.equal(expandMetaDescription(alreadyLong, intro, 'en'), clampMetaDescription(alreadyLong, 158));
+
+  const jaSummary = '東莞の製造環境をバイヤー向けに紹介。';
+  assert.equal(expandMetaDescription(jaSummary, '詳細説明テキスト。', 'ja'), jaSummary);
 });
